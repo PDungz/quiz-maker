@@ -64,6 +64,7 @@ export default function ToeicSetupSidebar({
   listeningAnswerMode, setListeningAnswerMode,
   hideListeningText, setHideListeningText,
   dictationMatchThreshold, setDictationMatchThreshold,
+  partPassPct, setPartPassPctFor,
   poolSize, onBuildQuiz, hasQuestions,
 }) {
   const parts = Object.keys(partCounts).map(Number).sort((a, b) => a - b)
@@ -78,6 +79,12 @@ export default function ToeicSetupSidebar({
   const hasListeningPartSelected = !isTopicByTag &&
     (allPartsSelected ? parts.some(p => p >= 1 && p <= 4) : selectedParts.some(p => p >= 1 && p <= 4))
   const showListeningAnswerMode = isTopicMode && hasListeningPartSelected
+  // Khung riêng cho Reading (Part 5-7) — hiện tại chưa có tuỳ chọn riêng nào (chỉ dictation là
+  // đặc thù Listening), nhưng tách khung sẵn để sau này thêm field riêng (vd ẩn đáp án Part 5...)
+  // không bị trộn lẫn vào khối Listening.
+  const hasReadingPartSelected = !isTopicByTag &&
+    (allPartsSelected ? parts.some(p => p >= 5 && p <= 7) : selectedParts.some(p => p >= 5 && p <= 7))
+  const showReadingSection = isTopicMode && hasReadingPartSelected
 
   return (
     <div className="flex flex-col gap-5 border-t pt-5 mt-2">
@@ -88,7 +95,7 @@ export default function ToeicSetupSidebar({
           {!isTopicMode && <TabsTrigger value="display">🖥 Hiển thị</TabsTrigger>}
         </TabsList>
 
-        <TabsContent value="content" className="flex flex-col gap-2 pt-3">
+        <TabsContent value="content" className="flex flex-col gap-4 pt-3">
           {isTopicMode && (
             <div className="flex flex-col gap-2 pb-1">
               <FieldLabel>Lọc theo</FieldLabel>
@@ -104,8 +111,9 @@ export default function ToeicSetupSidebar({
           )}
 
           {showListeningAnswerMode && (
-            <div className="flex flex-col gap-2 pb-1">
-              <FieldLabel>Cách trả lời (Listening)</FieldLabel>
+            <div className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">🎧 Nghe (Listening)</div>
+              <FieldLabel>Cách trả lời</FieldLabel>
               <Select value={listeningAnswerMode} onValueChange={setListeningAnswerMode} items={LISTENING_ANSWER_MODE_LABELS}>
                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -134,9 +142,16 @@ export default function ToeicSetupSidebar({
             </div>
           )}
 
+          {showReadingSection && (
+            <div className="flex flex-col gap-1.5 p-3.5 rounded-lg border bg-muted/30">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">📖 Đọc (Reading)</div>
+              <p className="text-xs text-muted-foreground">Chưa có tuỳ chọn riêng cho Reading.</p>
+            </div>
+          )}
+
           {isTopicMode && (
-            <div className="flex flex-col gap-2 pb-1">
-              <FieldLabel>Giới hạn thời gian</FieldLabel>
+            <div className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">⏱ Giới hạn thời gian</div>
               <Label className="font-normal text-muted-foreground">
                 <Checkbox checked={practiceTimerEnabled} onCheckedChange={v => setPracticeTimerEnabled(!!v)} />
                 Bật đếm giờ (chỉ để tham khảo, hết giờ không tự nộp bài)
@@ -151,52 +166,78 @@ export default function ToeicSetupSidebar({
             </div>
           )}
 
-          {isTopicByTag ? (
-            tags.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Đề đã nạp chưa có câu nào gắn tags chuyên đề.</p>
+          <div className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {isTopicByTag ? '🎯 Chuyên đề' : '📑 Part'}
+            </div>
+            {isTopicByTag ? (
+              tags.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Đề đã nạp chưa có câu nào gắn tags chuyên đề.</p>
+              ) : (
+                <>
+                  <Label className="font-normal text-muted-foreground">
+                    <Checkbox
+                      checked={allTagsSelected}
+                      onCheckedChange={v => setSelectedTags(v ? tags : [])}
+                    />
+                    Chọn tất cả
+                  </Label>
+                  <div className="h-px bg-border my-0.5" />
+                  {tags.map(tag => (
+                    <Label key={tag} className="font-normal text-muted-foreground">
+                      <Checkbox checked={allTagsSelected || selectedTags.includes(tag)} onCheckedChange={() => toggleTag(tag, tags)} />
+                      {tag}
+                      <Badge variant="secondary" className="ml-auto shrink-0">{tagCounts[tag]} câu</Badge>
+                    </Label>
+                  ))}
+                </>
+              )
             ) : (
               <>
                 <Label className="font-normal text-muted-foreground">
                   <Checkbox
-                    checked={allTagsSelected}
-                    onCheckedChange={v => setSelectedTags(v ? tags : [])}
+                    checked={allPartsSelected}
+                    onCheckedChange={v => setSelectedParts(v ? parts : [])}
                   />
                   Chọn tất cả
                 </Label>
                 <div className="h-px bg-border my-0.5" />
-                {tags.map(tag => (
-                  <Label key={tag} className="font-normal text-muted-foreground">
-                    <Checkbox checked={allTagsSelected || selectedTags.includes(tag)} onCheckedChange={() => toggleTag(tag, tags)} />
-                    {tag}
-                    <Badge variant="secondary" className="ml-auto shrink-0">{tagCounts[tag]} câu</Badge>
+                {parts.map(part => (
+                  <Label key={part} className="font-normal text-muted-foreground">
+                    <Checkbox checked={allPartsSelected || selectedParts.includes(part)} onCheckedChange={() => togglePart(part, parts)} />
+                    {PART_LABEL[part] ?? `Part ${part}`}
+                    <Badge variant="secondary" className="ml-auto shrink-0">{partCounts[part]} câu</Badge>
                   </Label>
                 ))}
               </>
-            )
-          ) : (
-            <>
-              <Label className="font-normal text-muted-foreground">
-                <Checkbox
-                  checked={allPartsSelected}
-                  onCheckedChange={v => setSelectedParts(v ? parts : [])}
-                />
-                Chọn tất cả
-              </Label>
-              <div className="h-px bg-border my-0.5" />
+            )}
+          </div>
+
+          {!isTopicByTag && parts.length > 0 && (
+            <div className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">🎯 Mục tiêu đạt theo Part</div>
+              <p className="text-xs text-muted-foreground">
+                Đặt riêng % đúng mục tiêu cho từng Part — không set thì mặc định 70%.
+              </p>
               {parts.map(part => (
-                <Label key={part} className="font-normal text-muted-foreground">
-                  <Checkbox checked={allPartsSelected || selectedParts.includes(part)} onCheckedChange={() => togglePart(part, parts)} />
-                  {PART_LABEL[part] ?? `Part ${part}`}
-                  <Badge variant="secondary" className="ml-auto shrink-0">{partCounts[part]} câu</Badge>
-                </Label>
+                <div key={part} className="flex items-center gap-2.5">
+                  <span className="text-sm text-muted-foreground flex-1 min-w-0 truncate">{PART_LABEL[part] ?? `Part ${part}`}</span>
+                  <Input
+                    type="number" min={1} max={100}
+                    value={partPassPct[part] ?? 70}
+                    className="w-16 shrink-0"
+                    onChange={e => setPartPassPctFor(part, Math.max(1, Math.min(100, +e.target.value)))}
+                  />
+                  <span className="text-xs text-muted-foreground shrink-0">%</span>
+                </div>
               ))}
-            </>
+            </div>
           )}
         </TabsContent>
 
         <TabsContent value="mode" className="flex flex-col gap-4 pt-3">
-          <div className="flex flex-col gap-2">
-            <FieldLabel>Hình thức</FieldLabel>
+          <div className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">📝 Hình thức</div>
             <Select value={examStyle} onValueChange={setExamStyle} items={EXAM_STYLE_LABELS}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -207,43 +248,44 @@ export default function ToeicSetupSidebar({
             </Select>
           </div>
 
-          {examStyle === 'practice' ? (
-            <div className="flex flex-col gap-2">
-              <FieldLabel>Giới hạn thời gian</FieldLabel>
-              <Label className="font-normal text-muted-foreground">
-                <Checkbox checked={practiceTimerEnabled} onCheckedChange={v => setPracticeTimerEnabled(!!v)} />
-                Bật đếm giờ (chỉ để tham khảo, hết giờ không tự nộp bài)
-              </Label>
-              {practiceTimerEnabled && (
-                <div className="flex items-center gap-2.5">
-                  <Input type="number" min={1} max={600} value={timerMinutes}
-                    onChange={e => setTimerMinutes(Math.max(1, +e.target.value))} />
-                  <span className="text-xs text-muted-foreground shrink-0">phút</span>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <FieldLabel>Giới hạn thời gian</FieldLabel>
+          <div className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">⏱ Giới hạn thời gian</div>
+            {examStyle === 'practice' ? (
+              <>
+                <Label className="font-normal text-muted-foreground">
+                  <Checkbox checked={practiceTimerEnabled} onCheckedChange={v => setPracticeTimerEnabled(!!v)} />
+                  Bật đếm giờ (chỉ để tham khảo, hết giờ không tự nộp bài)
+                </Label>
+                {practiceTimerEnabled && (
+                  <div className="flex items-center gap-2.5">
+                    <Input type="number" min={1} max={600} value={timerMinutes}
+                      onChange={e => setTimerMinutes(Math.max(1, +e.target.value))} />
+                    <span className="text-xs text-muted-foreground shrink-0">phút</span>
+                  </div>
+                )}
+              </>
+            ) : (
               <div className="flex items-center gap-2.5">
                 <Input type="number" min={1} max={600} value={timerMinutes}
                   onChange={e => setTimerMinutes(Math.max(1, +e.target.value))} />
                 <span className="text-xs text-muted-foreground shrink-0">phút</span>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </TabsContent>
 
-        <TabsContent value="display" className="flex flex-col gap-2 pt-3">
-          <FieldLabel>Hiển thị danh sách câu hỏi</FieldLabel>
-          <Select value={splitByPart ? 'split' : 'all'} onValueChange={v => setSplitByPart(v === 'split')} items={DISPLAY_MODE_LABELS}>
-            <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {Object.entries(DISPLAY_MODE_LABELS).map(([v, label]) => (
-                <SelectItem key={v} value={v}>{label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <TabsContent value="display" className="flex flex-col gap-3 pt-3">
+          <div className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">🖥 Hiển thị danh sách câu hỏi</div>
+            <Select value={splitByPart ? 'split' : 'all'} onValueChange={v => setSplitByPart(v === 'split')} items={DISPLAY_MODE_LABELS}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {Object.entries(DISPLAY_MODE_LABELS).map(([v, label]) => (
+                  <SelectItem key={v} value={v}>{label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </TabsContent>
       </Tabs>
 

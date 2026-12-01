@@ -30,6 +30,11 @@ export function useToeicConfig(saved = {}) {
   // Ngưỡng % số từ khớp để tính 1 dòng dictation là "đúng" (xem transcriptMatch.js) — gõ thiếu/sai
   // vài từ trong câu dài vẫn đạt nếu đủ ngưỡng, không bắt khớp tuyệt đối 100% như trước.
   const [dictationMatchThreshold, setDictationMatchThreshold] = useState(() => saved.dictationMatchThreshold ?? 80)
+  // Mục tiêu % đúng riêng cho từng Part: { [part]: pct } — Part không có trong map dùng mặc định
+  // 70% (xem partScoring.js). Cho phép đặt mục tiêu khác nhau theo Part, vd Part 5 cần 80% nhưng
+  // Part 7 chỉ cần 60%, thay vì chỉ 1 ngưỡng % chung cho toàn bài như Quiz thường.
+  const [partPassPct, setPartPassPct] = useState(() => saved.partPassPct ?? {})
+  const setPartPassPctFor = (part, pct) => setPartPassPct(prev => ({ ...prev, [part]: pct }))
 
   // selectedParts/selectedTags rỗng nghĩa là "không lọc gì" = dùng tất cả. Bỏ chọn 1 item lúc
   // đang ở trạng thái đó phải khởi tạo lại thành "tất cả trừ item này", không phải chỉ thêm
@@ -54,5 +59,6 @@ export function useToeicConfig(saved = {}) {
     listeningAnswerMode, setListeningAnswerMode,
     hideListeningText, setHideListeningText,
     dictationMatchThreshold, setDictationMatchThreshold,
+    partPassPct, setPartPassPct, setPartPassPctFor,
   }
 }

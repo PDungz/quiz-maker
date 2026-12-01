@@ -31,6 +31,13 @@
 
   img, svg { max-width: 100%; }
 
+  /* Audio player gốc của trình duyệt (Listening) bo góc mặc định hơi tròn — ép vuông hơn qua
+     pseudo-element nội bộ Chrome/Edge. Safari/Firefox không expose các pseudo-element này nên
+     giữ nguyên style mặc định của chúng, không có cách khác để chỉnh (shadow DOM của trình duyệt). */
+  audio { border-radius: var(--radius-md); overflow: hidden; }
+  audio::-webkit-media-controls-panel { border-radius: 0; }
+  audio::-webkit-media-controls-enclosure { border-radius: var(--radius-md); }
+
   #root { min-height: 100vh; }
 
   /* inline code trong câu hỏi/đáp án/giải thích — không áp dụng cho <pre><code> của khối code block */

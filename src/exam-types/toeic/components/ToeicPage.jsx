@@ -9,6 +9,8 @@ import { buildExportMarkdown, parseExportSnapshot, downloadTextFile, slugifyFile
 import { saveSession, loadSession, clearSession } from '../../../utils/persist'
 import { buildToeicProgressMarkdown, parseToeicProgressSnapshot } from '../utils/toeicExport'
 import { getToeicSessionConfig } from '../utils/toeicSessionConfig'
+import { computePartScoring } from '../utils/partScoring'
+import { filesFromDataTransfer } from '../../../utils/dropFiles'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -67,6 +69,7 @@ export default function ToeicPage() {
     listeningAnswerMode, setListeningAnswerMode,
     hideListeningText, setHideListeningText,
     dictationMatchThreshold, setDictationMatchThreshold,
+    partPassPct, setPartPassPctFor,
   } = config
   const isTopicMode = practiceMode === 'topic'
   // Học lọc theo tag (chuyên đề ngữ pháp, không có khái niệm Part) không có Part để chia tab/
@@ -235,7 +238,7 @@ export default function ToeicPage() {
     const t = setTimeout(() => {
       saveSession({
         allQuestions, files,
-        practiceMode, topicFilterBy, selectedTags, listeningAnswerMode, hideListeningText, dictationMatchThreshold,
+        practiceMode, topicFilterBy, selectedTags, listeningAnswerMode, hideListeningText, dictationMatchThreshold, partPassPct,
         examStyle, selectedParts, timerMinutes, activePart, splitByPart, practiceTimerEnabled,
         timerStarted, timerPaused, secondsLeft,
         questions, answers, revealed, submitted, dictationInputs,
@@ -246,7 +249,7 @@ export default function ToeicPage() {
     return () => clearTimeout(t)
   }, [
     allQuestions, files,
-    practiceMode, topicFilterBy, selectedTags, listeningAnswerMode, hideListeningText, dictationMatchThreshold,
+    practiceMode, topicFilterBy, selectedTags, listeningAnswerMode, hideListeningText, dictationMatchThreshold, partPassPct,
     examStyle, selectedParts, timerMinutes, activePart, splitByPart, practiceTimerEnabled,
     timerStarted, timerPaused, secondsLeft,
     questions, answers, revealed, submitted, dictationInputs,
@@ -271,6 +274,9 @@ export default function ToeicPage() {
   const { totalCorrect, totalSkipped, maxPoint, earnedPoint, pct, passed } = questions.length
     ? computeScoring({ questions, answers, scoreMode: 'count', pointMode: 'fixed', customPoints: {}, passPct: 70 })
     : { totalCorrect: 0, totalSkipped: 0, maxPoint: 0, earnedPoint: 0, pct: 0, passed: false }
+  // Breakdown đúng/sai/% riêng cho từng Part, so với mục tiêu % người dùng tự đặt (partPassPct) —
+  // độc lập với passed/pct tổng ở trên (vẫn luôn so với ngưỡng 70% chung cho cả bài).
+  const partScores = questions.length ? computePartScoring(questions, answers, partPassPct) : []
 
   // Gom câu hỏi theo đoạn văn (giữ nguyên thứ tự xuất hiện); câu không có passage_id đứng riêng
   // từng nhóm 1 câu (Part 5). Part 6-7: 1 đoạn văn + toàn bộ câu liên quan luôn hiển thị cùng 1
@@ -347,7 +353,7 @@ export default function ToeicPage() {
 
         {/* Khu vực tab Part / đếm giờ / lưu bài / nộp bài — đứng yên, không cuộn theo câu hỏi */}
         {questions.length > 0 && !needsStart && !allDone && (
-          <div className="shrink-0 px-3.5 md:px-8 pt-4 md:pt-6 flex justify-center">
+          <div className="shrink-0 px-3.5 md:px-8 pt-4 md:pt-6 pb-3 md:pb-4 flex justify-center">
             <div className="w-full max-w-[880px] flex flex-col gap-3">
               {effectiveSplitByPart && partsInQuestions.length > 1 && (
                 <div className="flex gap-1 bg-muted border rounded-lg w-full md:w-fit">
@@ -503,23 +509,40 @@ export default function ToeicPage() {
 
         <div className="flex flex-col gap-3 py-5">
           <div
-            className={`block w-full text-center py-3 px-3 rounded-lg border-[1.5px] border-dashed text-sm text-muted-foreground cursor-pointer transition-colors ${
+            className={`block w-full text-center py-4 px-3 rounded-lg border-[1.5px] border-dashed text-sm text-muted-foreground cursor-pointer transition-colors ${
               dragOver ? 'border-primary text-foreground' : ''
             }`}
             onClick={() => fileRef.current.click()}
             onDragOver={e => { e.preventDefault(); setDragOver(true) }}
             onDragLeave={() => setDragOver(false)}
-            onDrop={e => { e.preventDefault(); setDragOver(false); loadFiles(e.dataTransfer.files) }}
+            onDrop={async e => {
+              e.preventDefault()
+              setDragOver(false)
+              const dropped = await filesFromDataTransfer(e.dataTransfer)
+              loadFiles(dropped)
+              loadAudioFolder(dropped)
+            }}
           >
             + Thêm file .md
+            <div className="text-xs mt-1 opacity-80">Kéo-thả vào đây để thêm cả file .md lẫn folder audio cùng lúc — bấm vào ô này chỉ chọn được file .md (trình duyệt không cho 1 nút vừa chọn file vừa chọn folder)</div>
             <input ref={fileRef} type="file" accept=".md" multiple className="hidden"
               onChange={e => loadFiles(e.target.files)} />
           </div>
-          <Button variant="outline" className="w-full" onClick={() => audioFolderRef.current.click()}>
-            🎧 Thêm folder audio (Listening)
-            <input ref={audioFolderRef} type="file" webkitdirectory="" multiple className="hidden"
-              onChange={e => { loadAudioFolder(e.target.files); e.target.value = '' }} />
-          </Button>
+          <button
+            type="button"
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors text-left -mt-1"
+            onClick={() => audioFolderRef.current.click()}
+          >
+            📁 Hoặc chọn 1 folder tổng (gồm cả file .md và folder audio) bằng cách bấm vào đây
+            <input
+              ref={audioFolderRef} type="file" webkitdirectory="" multiple className="hidden"
+              onChange={e => {
+                loadFiles(e.target.files)
+                loadAudioFolder(e.target.files)
+                e.target.value = ''
+              }}
+            />
+          </button>
           {audioFolderName && (
             <div className="text-[0.76rem] text-muted-foreground -mt-1 flex flex-col gap-1">
               <div>
@@ -622,6 +645,8 @@ export default function ToeicPage() {
             setHideListeningText={setHideListeningText}
             dictationMatchThreshold={dictationMatchThreshold}
             setDictationMatchThreshold={setDictationMatchThreshold}
+            partPassPct={partPassPct}
+            setPartPassPctFor={setPartPassPctFor}
             poolSize={poolSize}
             onBuildQuiz={buildQuiz}
             hasQuestions={questions.length > 0}
@@ -690,6 +715,19 @@ export default function ToeicPage() {
               setActivePart(firstPart)
             }}
           >
+            {partScores.length > 0 && (
+              <div className="w-full flex flex-col gap-1.5 text-sm">
+                <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Theo Part</div>
+                {partScores.map(({ part, total, correct, pct: partPct, passPct: partTarget, passed: partPassed }) => (
+                  <div key={part} className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground">Part {part} ({correct}/{total})</span>
+                    <span className={`font-semibold ${partPassed ? 'text-success' : 'text-destructive'}`}>
+                      {partPct}% {partPassed ? '✓' : '✗'} <span className="text-muted-foreground font-normal">/ mục tiêu {partTarget}%</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
             <Button variant="outline" className="w-full" onClick={exportCurrentResult}>📥 Xuất kết quả (.md)</Button>
             <Button variant="outline" className="w-full" onClick={resetToeic}>↺ Làm bài khác</Button>
           </ResultSidebarSummary>
