@@ -3,6 +3,7 @@ import { isCorrect, formatDuration } from '../../../utils/quiz'
 import { computeScoring } from '../utils/scoring'
 import { useRetrySelection } from '../hooks/useRetrySelection'
 import { Button } from '@/components/ui/button'
+import CollapsibleSidebar, { sidebarOffsetClass } from '@/components/CollapsibleSidebar'
 import { Card, CardContent } from '@/components/ui/card'
 import ResultsContent from './ResultsContent'
 import ResultSidebarSummary from './ResultSidebarSummary'
@@ -43,19 +44,9 @@ export default function ResultsPage({ snapshot, onClose, onRetry }) {
     <div className="flex min-h-[calc(100vh-var(--spacing-header-h))]">
       <main
         className={`fixed top-header-h bottom-0 left-0 overflow-y-auto flex flex-col items-center px-3.5 md:px-8 pt-4 md:pt-10 pb-8 md:pb-20 transition-[right] duration-200 right-0 ${
-          sidebarCollapsed ? '' : 'md:right-sidebar-w'
+          sidebarOffsetClass(sidebarCollapsed)
         }`}
       >
-        {sidebarCollapsed && (
-          <Button
-            variant="outline"
-            size="icon"
-            className="fixed z-20 size-10 rounded-full shadow-md"
-            style={{ top: 'calc(var(--spacing-header-h) + 16px)', right: 16 }}
-            title="Mở lại thanh cài đặt"
-            onClick={() => setSidebarCollapsed(false)}
-          >⚙</Button>
-        )}
         <div className="w-full max-w-[880px]">
           <Card className="mb-4">
             <CardContent className="text-sm text-muted-foreground flex flex-col gap-1">
@@ -95,18 +86,15 @@ export default function ResultsPage({ snapshot, onClose, onRetry }) {
         </div>
       </main>
 
-      {!sidebarCollapsed && (
-        <div className="md:hidden fixed inset-0 bg-black/50 z-50" onClick={() => setSidebarCollapsed(true)} />
-      )}
-      <aside
-        className={`w-[min(86vw,360px)] max-w-[360px] md:w-sidebar-w md:max-w-none shrink-0 bg-card border-l flex flex-col fixed top-header-h right-0 bottom-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-8 transition-transform duration-200 shadow-[-8px_0_24px_rgba(0,0,0,0.35)] md:shadow-none z-[60] md:z-auto ${
-          sidebarCollapsed ? 'translate-x-full pointer-events-none' : 'translate-x-0'
-        }`}
+      <CollapsibleSidebar
+        collapsed={sidebarCollapsed}
+        onCollapsedChange={setSidebarCollapsed}
+        title="Kết quả"
+        icon="📝"
       >
         <div className="flex items-center gap-2 pb-4 border-b">
           <div className="w-8 h-8 rounded-lg bg-muted border flex items-center justify-center text-base shrink-0">📝</div>
           <div className="text-sm font-bold flex-1">Quiz</div>
-          <Button variant="outline" size="icon" className="size-7 rounded-full" title="Thu nhỏ thanh cài đặt" onClick={() => setSidebarCollapsed(true)}>»</Button>
           <Button variant="outline" size="icon" className="size-7 rounded-full" title="Đóng kết quả đã lưu" onClick={onClose}>✕</Button>
         </div>
 
@@ -152,7 +140,7 @@ export default function ResultsPage({ snapshot, onClose, onRetry }) {
           retrySelectionSize={retrySelection.size}
           onRetrySelected={() => onRetry(questions.filter((_, i) => retrySelection.has(i)))}
         />
-      </aside>
+      </CollapsibleSidebar>
     </div>
   )
 }
