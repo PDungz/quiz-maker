@@ -12,6 +12,7 @@ import { getToeicSessionConfig } from '../utils/toeicSessionConfig'
 import { computePartScoring } from '../utils/partScoring'
 import { filesFromDataTransfer } from '../../../utils/dropFiles'
 import { Button } from '@/components/ui/button'
+import CollapsibleSidebar, { sidebarOffsetClass } from '@/components/CollapsibleSidebar'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import EmptyState from '@/components/EmptyState'
@@ -337,19 +338,9 @@ export default function ToeicPage() {
       <main
         id="toeic-main-content"
         className={`fixed top-header-h bottom-0 left-0 flex flex-col transition-[right] duration-200 right-0 ${
-          sidebarCollapsed ? '' : 'md:right-sidebar-w'
+          sidebarOffsetClass(sidebarCollapsed)
         }`}
       >
-        {sidebarCollapsed && (
-          <Button
-            variant="outline"
-            size="icon"
-            className="fixed z-20 size-10 rounded-full shadow-md"
-            style={{ top: 'calc(var(--spacing-header-h) + 16px)', right: 16 }}
-            title="Mở lại thanh cài đặt"
-            onClick={() => setSidebarCollapsed(false)}
-          >⚙</Button>
-        )}
 
         {/* Khu vực tab Part / đếm giờ / lưu bài / nộp bài — đứng yên, không cuộn theo câu hỏi */}
         {questions.length > 0 && !needsStart && !allDone && (
@@ -471,26 +462,13 @@ export default function ToeicPage() {
       </main>
 
       {/* ══ SIDEBAR: config bên phải ══ */}
-      {!sidebarCollapsed && (
-        <div
-          className="md:hidden fixed inset-0 bg-black/50 z-50"
-          onClick={() => setSidebarCollapsed(true)}
-        />
-      )}
-      <aside
-        className={`w-[min(86vw,360px)] max-w-[360px] md:w-sidebar-w md:max-w-none shrink-0 bg-card border-l flex flex-col *:shrink-0 fixed top-header-h right-0 h-[calc(100dvh-var(--spacing-header-h))] overflow-y-auto overflow-x-hidden px-4 pt-4 pb-8 transition-transform duration-200 shadow-[-8px_0_24px_rgba(0,0,0,0.35)] md:shadow-none z-[60] md:z-auto ${
-          sidebarCollapsed ? 'translate-x-full pointer-events-none' : 'translate-x-0'
-        }`}
+      <CollapsibleSidebar
+        collapsed={sidebarCollapsed}
+        onCollapsedChange={setSidebarCollapsed}
+        title="Cấu hình TOEIC"
       >
         <div className="flex items-center gap-2 pb-4 border-b">
           <div className="text-sm font-bold flex-1">Cấu hình TOEIC</div>
-          <Button
-            variant="outline"
-            size="icon"
-            className="size-8 rounded-full"
-            title="Thu nhỏ thanh cài đặt"
-            onClick={() => setSidebarCollapsed(true)}
-          >»</Button>
         </div>
 
         <Tabs value={practiceMode} onValueChange={setPracticeMode} className="pt-4">
@@ -737,7 +715,7 @@ export default function ToeicPage() {
             >🗑 Xoá đề đã nạp</Button>
           </ResultSidebarSummary>
         )}
-      </aside>
+      </CollapsibleSidebar>
       {showReadingHelp && <ToeicReadingHelpModal onClose={() => setShowReadingHelp(false)} />}
       {showListeningHelp && <ToeicListeningHelpModal onClose={() => setShowListeningHelp(false)} />}
       {showTopicHelp && <ToeicTopicHelpModal onClose={() => setShowTopicHelp(false)} />}

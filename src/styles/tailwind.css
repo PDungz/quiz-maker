@@ -8,6 +8,7 @@
 /* Biến layout riêng của app, ngoài bộ token màu/bo-góc chuẩn shadcn bên dưới. */
 @theme {
   --spacing-sidebar-w: 360px;
+  --spacing-sidebar-rail-w: 56px;
   --spacing-header-h: 56px;
 }
 
