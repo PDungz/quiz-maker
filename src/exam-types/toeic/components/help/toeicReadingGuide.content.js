@@ -5,11 +5,26 @@ export const FIELDS = [
   ['part', 'Không', 'Part của câu hỏi: 5, 6 hoặc 7'],
   ['number', 'Khuyến nghị', 'Số thứ tự câu hỏi thật trong đề, vd 101-200. App hiển thị đúng số này thay vì tự đếm, vì tự đếm sẽ sai khi lọc theo Part'],
   ['passage_id', 'Không', 'Gắn câu hỏi vào 1 đoạn văn dùng chung (bắt buộc với Part 6-7), vd p1'],
-  ['tags', 'Khuyến nghị', 'Danh sách chuyên đề ngữ pháp của câu hỏi, vd [thi, chu-ngu-dong-tu]. Dùng để lọc câu hỏi ở tab Học'],
+  ['tags', 'Bắt buộc (Part 5-6)', 'Chuyên đề ngữ pháp câu hỏi đang kiểm tra, PHẢI chọn đúng 1 tag trong danh sách chuẩn (xem bảng "Danh sách tag chuẩn" bên dưới), vd [thi]. Không được bỏ trống với Part 5-6 — dùng để lọc câu hỏi ở tab Học'],
   ['question', 'Có', 'Nội dung câu hỏi'],
   ['options', 'Có', 'Các lựa chọn dạng key-value'],
   ['correct_answer', 'Có', 'Key đáp án đúng, vd A'],
   ['explanation', 'Có', 'Lời giải đầy đủ 4 phần: Dịch / Chọn X vì / Các đáp án / Ghi nhớ, dùng tag <hl type="..."> để đánh dấu dấu hiệu nhận biết'],
+]
+
+// Danh sách tag chuẩn — PHẢI đồng bộ với TOPIC_TAGS trong ToeicTopicHelpModal.jsx (tab Học dùng
+// đúng danh sách này để hiển thị gợi ý lọc theo chuyên đề). Mỗi câu Part 5-6 bắt buộc chọn đúng 1
+// tag phù hợp nhất trong danh sách — không tự đặt tên tag khác, không bỏ trống.
+export const TOPIC_TAGS = [
+  ['thi', 'Thì động từ (hiện tại/quá khứ/tương lai đơn, tiếp diễn, hoàn thành...)'],
+  ['chu-ngu-dong-tu', 'Hoà hợp chủ ngữ — động từ'],
+  ['tu-loai', 'Từ loại (danh từ/động từ/tính từ/trạng từ)'],
+  ['gioi-tu', 'Giới từ'],
+  ['menh-de-quan-he', 'Mệnh đề quan hệ'],
+  ['lien-tu', 'Liên từ / từ nối'],
+  ['so-sanh', 'So sánh (hơn, nhất, bằng)'],
+  ['bi-dong', 'Câu bị động'],
+  ['dien-cau', 'Điền câu vào đoạn văn (Part 6) — chọn câu phù hợp mạch văn, không phải điểm ngữ pháp đơn lẻ'],
 ]
 
 export const HL_TYPES = [
@@ -53,11 +68,30 @@ toàn bộ câu hỏi của nó), đúng như cách đề thi thật trình bày
 Mỗi câu hỏi nên có field \`number\` đúng số thứ tự thật trong đề — app hiển thị đúng số này, không
 tự đếm theo vị trí trong file.
 
-## Field tags cho tab Học
+## Field tags cho tab Học (BẮT BUỘC với Part 5-6)
 
-Câu hỏi Part 5-6 nên gắn field \`tags\` (vd \`tags: [thi, chu-ngu-dong-tu]\`) để dùng được ở tab
-"Học" trong app — lọc riêng theo chuyên đề ngữ pháp thay vì làm cả đề theo Part. Xem đầy đủ các
-tag gợi ý và cách hoạt động ở hướng dẫn riêng của tab Học trong app.
+Mỗi câu Part 5-6 BẮT BUỘC gắn field \`tags\` với ĐÚNG MỘT tag chuyên đề ngữ pháp mà câu đó đang
+kiểm tra (vd \`tags: [thi]\`) — không được bỏ trống, không tự đặt tên tag khác ngoài danh sách
+chuẩn dưới đây. Dùng để tab "Học" trong app lọc riêng theo chuyên đề thay vì làm cả đề theo Part.
+Part 7 là đọc hiểu, không kiểm tra ngữ pháp nên không cần tags.
+
+Danh sách tag chuẩn — chọn đúng 1 tag phù hợp nhất cho mỗi câu, không bịa tag mới:
+
+| tag | Chuyên đề |
+|---|---|
+| thi | Thì động từ (hiện tại/quá khứ/tương lai đơn, tiếp diễn, hoàn thành...) |
+| chu-ngu-dong-tu | Hoà hợp chủ ngữ — động từ |
+| tu-loai | Từ loại (danh từ/động từ/tính từ/trạng từ) |
+| gioi-tu | Giới từ |
+| menh-de-quan-he | Mệnh đề quan hệ |
+| lien-tu | Liên từ / từ nối |
+| so-sanh | So sánh (hơn, nhất, bằng) |
+| bi-dong | Câu bị động |
+| dien-cau | Điền câu vào đoạn văn (Part 6) — chọn câu phù hợp mạch văn, không phải điểm ngữ pháp đơn lẻ |
+
+Nếu câu hỏi kiểm tra 1 điểm ngữ pháp không khớp tag nào ở trên, vẫn chọn tag GẦN ĐÚNG NHẤT trong
+danh sách thay vì tự đặt tag mới — danh sách tag phải cố định để tab Học lọc đúng và nhất quán
+giữa các đề khác nhau.
 
 ## Block đoạn văn (passage)
 
@@ -135,7 +169,7 @@ Các type hợp lệ:
 id: t5-001
 part: 5
 number: 101
-tags: [thi, chu-ngu-dong-tu]
+tags: [thi]
 question: The company ----- its profits significantly last quarter.
 options:
   A: increase
@@ -229,6 +263,7 @@ id: t6-003
 part: 6
 number: 133
 passage_id: p6-1
+tags: [dien-cau]
 question: Which choice best completes blank (3)?
 options:
   A: The cafeteria will extend its lunch hours next month.
@@ -376,7 +411,7 @@ explanation: |
 3. Toàn bộ câu hỏi của cùng 1 đoạn văn phải dùng cùng 1 passage_id — app nhóm và hiển thị chúng chung 1 khối duy nhất với đoạn văn, không tách lẻ từng câu.
 4. Part 5 không có passage_id (mỗi câu độc lập). Part 6-7 luôn phải có passage_id.
 5. Luôn đánh số number cho từng câu hỏi theo đúng chuẩn TOEIC: Part 5 = 101-130, Part 6 = 131-146, Part 7 = 147-200 — không để app tự đếm, vì số hiển thị sẽ sai khi lọc theo Part.
-6. Gắn tags chuyên đề ngữ pháp cho câu hỏi Part 5-6 (vd [thi, chu-ngu-dong-tu]) để dùng được ở tab Học. Part 7 là đọc hiểu nên thường không cần tags.
+6. BẮT BUỘC gắn đúng 1 tag chuyên đề ngữ pháp (trong danh sách tag chuẩn ở mục "Field tags") cho MỌI câu Part 5-6 — không được bỏ trống, không tự đặt tag ngoài danh sách. Part 7 là đọc hiểu nên không cần tags.
 7. Mọi câu hỏi PHẢI có explanation đủ 4 phần: Dịch, Chọn X vì, Các đáp án, Ghi nhớ — theo đúng thứ tự và đúng nhãn. Không bỏ phần nào, không gộp phần.
 8. Trong phần "Các đáp án", phải nêu nghĩa (và loại từ với Part 5-6) của CẢ 4 đáp án và lý do loại cụ thể cho 3 đáp án sai.
 9. Trong explanation, bọc đúng cụm từ là dấu hiệu nhận biết bằng <hl type="...">...</hl>, chọn type phù hợp nhất trong bảng trên.
@@ -391,4 +426,5 @@ Số lượng câu hỏi: <điền số lượng>
 Chuyên đề ngữ pháp muốn tập trung (nếu có): <vd: thì, hoà hợp chủ ngữ-động từ, từ loại>
 Chủ đề đoạn văn (nếu Part 6-7): <vd: email công việc, thông báo nội bộ, quảng cáo>
 Ghi chú thêm: <vd: độ khó, tránh trùng chủ đề đã có>
-Lưu ý bắt buộc: explanation phải đủ 4 phần Dịch / Chọn X vì / Các đáp án / Ghi nhớ, không dùng icon.`
+Lưu ý bắt buộc: explanation phải đủ 4 phần Dịch / Chọn X vì / Các đáp án / Ghi nhớ, không dùng icon.
+Lưu ý bắt buộc: MỌI câu Part 5-6 phải gắn đúng 1 tag trong danh sách tag chuẩn ở mục "Field tags" — không bỏ trống, không tự đặt tag mới.`

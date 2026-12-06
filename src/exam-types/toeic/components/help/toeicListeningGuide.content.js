@@ -65,8 +65,10 @@ Part 2 = 7-31, Part 3 = 32-70, Part 4 = 71-100) — number dùng để hiển th
 
 Ghi thêm field \`transcript\` (nguyên văn lời đọc trong audio của câu đó) để dùng được chế độ
 "Nghe & gõ lại" ở tab Học — người học nghe audio rồi gõ lại câu, app tự chấm gần đúng so với
-\`transcript\` (không phân biệt hoa/thường, dấu câu, khoảng trắng dư). Chế độ này chỉ bật được cho
-câu có \`transcript\`; câu thiếu field này vẫn luôn hoạt động bình thường ở chế độ chọn đáp án.
+\`transcript\` (không phân biệt hoa/thường, dấu câu, khoảng trắng dư, và tự coi các cặp viết tắt/
+đầy đủ phổ biến là khớp nhau — vd "It's"/"It is", "don't"/"do not" — nên không cần lo viết đúng
+tuyệt đối dạng viết tắt khi gõ lại). Chế độ này chỉ bật được cho câu có \`transcript\`; câu thiếu
+field này vẫn luôn hoạt động bình thường ở chế độ chọn đáp án.
 
 \`transcript\` là multiline (\`transcript: |\`), MỖI DÒNG ứng với ĐÚNG MỘT câu mà audio đọc ra —
 app sẽ hiện 1 ô nhập riêng cho mỗi dòng, để người học gõ lại từng câu thay vì gộp cả đoạn vào 1 ô:

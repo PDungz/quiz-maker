@@ -353,7 +353,7 @@ export default function ToeicPage() {
 
         {/* Khu vực tab Part / đếm giờ / lưu bài / nộp bài — đứng yên, không cuộn theo câu hỏi */}
         {questions.length > 0 && !needsStart && !allDone && (
-          <div className="shrink-0 px-3.5 md:px-8 pt-4 md:pt-6 pb-3 md:pb-4 flex justify-center">
+          <div className="shrink-0 px-3.5 md:px-8 pt-4 md:pt-6 pb-3 md:pb-4 border-b flex justify-center">
             <div className="w-full max-w-[880px] flex flex-col gap-3">
               {effectiveSplitByPart && partsInQuestions.length > 1 && (
                 <div className="flex gap-1 bg-muted border rounded-lg w-full md:w-fit">
@@ -730,6 +730,11 @@ export default function ToeicPage() {
             )}
             <Button variant="outline" className="w-full" onClick={exportCurrentResult}>📥 Xuất kết quả (.md)</Button>
             <Button variant="outline" className="w-full" onClick={resetToeic}>↺ Làm bài khác</Button>
+            <Button
+              variant="outline"
+              className="w-full text-muted-foreground hover:text-destructive hover:border-destructive"
+              onClick={clearAll}
+            >🗑 Xoá đề đã nạp</Button>
           </ResultSidebarSummary>
         )}
       </aside>

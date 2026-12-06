@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { ExplanationText } from '../../../../features/results'
 import CopyBlock from './CopyBlock'
-import { FIELDS, HL_TYPES, PASSAGE_FIELDS, FULL_GUIDE } from './toeicReadingGuide.content'
+import { FIELDS, HL_TYPES, PASSAGE_FIELDS, TOPIC_TAGS, FULL_GUIDE } from './toeicReadingGuide.content'
 
 // Nội dung text dài (FULL_GUIDE) và các mảng data cho bảng sống ở toeicReadingGuide.content.js —
 // file này chỉ lo UI (Dialog/Table/CopyBlock), sửa nội dung hướng dẫn thì mở file content, sửa
@@ -51,11 +51,31 @@ export default function ToeicReadingHelpModal({ onClose }) {
             <p>Toàn bộ câu hỏi cùng 1 đoạn văn phải dùng chung 1 <code>passage_id</code> — app nhóm chúng hiển thị thành 1 khối duy nhất cùng đoạn văn, không tách lẻ.</p>
           </div>
 
-          <p className="bg-muted border rounded-lg px-3.5 py-2.5 text-xs">
-            🎯 Gắn field <code>tags</code> cho câu hỏi Part 5-6 (vd <code>tags: [thi, chu-ngu-dong-tu]</code>)
-            để dùng được ở tab <strong className="text-foreground">"Học"</strong> — lọc riêng theo chuyên đề
-            ngữ pháp thay vì làm cả đề. Xem chi tiết cách dùng ở hướng dẫn riêng của tab Học.
-          </p>
+          <div className="border rounded-lg p-3.5 flex flex-col gap-2">
+            <p className="font-semibold text-foreground">🎯 Field tags — BẮT BUỘC với Part 5-6</p>
+            <p>
+              Mỗi câu Part 5-6 phải gắn đúng <strong className="text-foreground">1 tag</strong> trong
+              danh sách chuẩn dưới đây (vd <code>tags: [thi]</code>) — không bỏ trống, không tự đặt tag
+              mới — để tab <strong className="text-foreground">"Học"</strong> lọc riêng theo chuyên đề
+              ngữ pháp. Part 7 là đọc hiểu nên không cần tags.
+            </p>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>tag</TableHead>
+                  <TableHead>Chuyên đề</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {TOPIC_TAGS.map(([tag, desc]) => (
+                  <TableRow key={tag}>
+                    <TableCell className="font-mono text-foreground">{tag}</TableCell>
+                    <TableCell>{desc}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
 
           <p>Block đoạn văn, dùng chung cho nhiều câu hỏi Part 6-7:</p>
           <Table>

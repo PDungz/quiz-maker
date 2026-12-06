@@ -10,6 +10,7 @@ const TOPIC_TAGS = [
   ['lien-tu', 'Liên từ / từ nối'],
   ['so-sanh', 'So sánh (hơn, nhất, bằng)'],
   ['bi-dong', 'Câu bị động'],
+  ['dien-cau', 'Điền câu vào đoạn văn (Part 6) — chọn câu phù hợp mạch văn, không phải điểm ngữ pháp đơn lẻ'],
 ]
 
 // Hướng dẫn riêng cho tab "Học" — khác hẳn trọng tâm với 2 hướng dẫn định dạng file đầy đủ của
