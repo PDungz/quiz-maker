@@ -3,6 +3,7 @@ import { isCorrect, formatDuration } from '../../../utils/quiz'
 import { computeScoring } from '../utils/scoring'
 import { useRetrySelection } from '../hooks/useRetrySelection'
 import { Button } from '@/components/ui/button'
+import { ClipboardCheckIcon } from 'lucide-react'
 import CollapsibleSidebar, { sidebarOffsetClass } from '@/components/CollapsibleSidebar'
 import { Card, CardContent } from '@/components/ui/card'
 import ResultsContent from './ResultsContent'
@@ -90,10 +91,10 @@ export default function ResultsPage({ snapshot, onClose, onRetry }) {
         collapsed={sidebarCollapsed}
         onCollapsedChange={setSidebarCollapsed}
         title="Kết quả"
-        icon="📝"
+        icon={<ClipboardCheckIcon className="size-4" />}
       >
         <div className="flex items-center gap-2 pb-4 border-b">
-          <div className="w-8 h-8 rounded-lg bg-muted border flex items-center justify-center text-base shrink-0">📝</div>
+          <div className="w-8 h-8 rounded-lg bg-muted border flex items-center justify-center shrink-0"><ClipboardCheckIcon className="size-4" /></div>
           <div className="text-sm font-bold flex-1">Quiz</div>
           <Button variant="outline" size="icon" className="size-7 rounded-full" title="Đóng kết quả đã lưu" onClick={onClose}>✕</Button>
         </div>

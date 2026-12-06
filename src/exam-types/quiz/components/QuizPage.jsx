@@ -5,6 +5,7 @@ import { saveSession, loadSession, clearSession } from '../../../utils/persist'
 import EmptyState from '../../../components/EmptyState'
 import ConfirmSubmitModal from '../../../components/ConfirmSubmitModal'
 import { Button } from '@/components/ui/button'
+import { FileQuestionIcon } from 'lucide-react'
 import CollapsibleSidebar, { sidebarOffsetClass } from '@/components/CollapsibleSidebar'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -87,6 +88,8 @@ export default function QuizPage() {
   const finalizeSubmit = () => {
     finalizeSessionSubmit()
     timer.finalizeElapsed()
+    // Nộp bài xong luôn cần thấy đủ khối kết quả ngay, không bắt phải tự bấm mở sidebar ra.
+    setSidebarCollapsed(false)
     requestAnimationFrame(() => {
       document.querySelector('#quiz-main-content')?.scrollTo({ top: 0, behavior: 'smooth' })
     })
@@ -481,6 +484,7 @@ export default function QuizPage() {
         collapsed={sidebarCollapsed}
         onCollapsedChange={setSidebarCollapsed}
         title="Cấu hình"
+        icon={<FileQuestionIcon className="size-4" />}
       >
 
         <div className="flex items-center gap-2 pb-4 border-b">

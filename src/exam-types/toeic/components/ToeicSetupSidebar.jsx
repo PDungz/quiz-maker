@@ -66,6 +66,7 @@ export default function ToeicSetupSidebar({
   dictationMatchThreshold, setDictationMatchThreshold,
   partPassPct, setPartPassPctFor,
   poolSize, onBuildQuiz, hasQuestions,
+  activeTab, setActiveTab,
 }) {
   const parts = Object.keys(partCounts).map(Number).sort((a, b) => a - b)
   const tags = Object.keys(tagCounts).sort()
@@ -88,7 +89,7 @@ export default function ToeicSetupSidebar({
 
   return (
     <div className="flex flex-col gap-5 border-t pt-5 mt-2">
-      <Tabs defaultValue="content">
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="w-full">
           <TabsTrigger value="content">{isTopicMode ? '🎯 Luyện riêng' : '📑 Part'}</TabsTrigger>
           {!isTopicMode && <TabsTrigger value="mode">⏱ Hình thức</TabsTrigger>}
@@ -111,7 +112,7 @@ export default function ToeicSetupSidebar({
           )}
 
           {showListeningAnswerMode && (
-            <div className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
+            <div id="sidebar-block-listening" className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
               <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">🎧 Nghe (Listening)</div>
               <FieldLabel>Cách trả lời</FieldLabel>
               <Select value={listeningAnswerMode} onValueChange={setListeningAnswerMode} items={LISTENING_ANSWER_MODE_LABELS}>
@@ -143,14 +144,14 @@ export default function ToeicSetupSidebar({
           )}
 
           {showReadingSection && (
-            <div className="flex flex-col gap-1.5 p-3.5 rounded-lg border bg-muted/30">
+            <div id="sidebar-block-reading" className="flex flex-col gap-1.5 p-3.5 rounded-lg border bg-muted/30">
               <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">📖 Đọc (Reading)</div>
               <p className="text-xs text-muted-foreground">Chưa có tuỳ chọn riêng cho Reading.</p>
             </div>
           )}
 
           {isTopicMode && (
-            <div className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
+            <div id="sidebar-block-time-topic" className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
               <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">⏱ Giới hạn thời gian</div>
               <Label className="font-normal text-muted-foreground">
                 <Checkbox checked={practiceTimerEnabled} onCheckedChange={v => setPracticeTimerEnabled(!!v)} />
@@ -166,7 +167,7 @@ export default function ToeicSetupSidebar({
             </div>
           )}
 
-          <div className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
+          <div id="sidebar-block-parts" className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
             <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {isTopicByTag ? '🎯 Chuyên đề' : '📑 Part'}
             </div>
@@ -214,7 +215,7 @@ export default function ToeicSetupSidebar({
           </div>
 
           {!isTopicByTag && parts.length > 0 && (
-            <div className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
+            <div id="sidebar-block-pass-target" className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
               <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">🎯 Mục tiêu đạt theo Part</div>
               <p className="text-xs text-muted-foreground">
                 Đặt riêng % đúng mục tiêu cho từng Part — không set thì mặc định 70%.
@@ -236,7 +237,7 @@ export default function ToeicSetupSidebar({
         </TabsContent>
 
         <TabsContent value="mode" className="flex flex-col gap-4 pt-3">
-          <div className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
+          <div id="sidebar-block-exam-style" className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
             <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">📝 Hình thức</div>
             <Select value={examStyle} onValueChange={setExamStyle} items={EXAM_STYLE_LABELS}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
@@ -248,7 +249,7 @@ export default function ToeicSetupSidebar({
             </Select>
           </div>
 
-          <div className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
+          <div id="sidebar-block-time-mode" className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
             <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">⏱ Giới hạn thời gian</div>
             {examStyle === 'practice' ? (
               <>
@@ -275,7 +276,7 @@ export default function ToeicSetupSidebar({
         </TabsContent>
 
         <TabsContent value="display" className="flex flex-col gap-3 pt-3">
-          <div className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
+          <div id="sidebar-block-display" className="flex flex-col gap-2 p-3.5 rounded-lg border bg-muted/30">
             <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">🖥 Hiển thị danh sách câu hỏi</div>
             <Select value={splitByPart ? 'split' : 'all'} onValueChange={v => setSplitByPart(v === 'split')} items={DISPLAY_MODE_LABELS}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>

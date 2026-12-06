@@ -12,6 +12,7 @@ import { getToeicSessionConfig } from '../utils/toeicSessionConfig'
 import { computePartScoring } from '../utils/partScoring'
 import { filesFromDataTransfer } from '../../../utils/dropFiles'
 import { Button } from '@/components/ui/button'
+import { HeadphonesIcon, TargetIcon, TimerIcon, MonitorIcon, UploadIcon, BookOpenIcon, ListFilterIcon, FileTextIcon } from 'lucide-react'
 import CollapsibleSidebar, { sidebarOffsetClass } from '@/components/CollapsibleSidebar'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -33,6 +34,20 @@ const saved = loadSession(SESSION_KEY) ?? {}
 // Tái dùng nguyên các luồng chung: file-library, quiz-session, timer, results.
 export default function ToeicPage() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 640)
+  // Tab đang mở trong ToeicSetupSidebar ("content"/"mode"/"display") — nâng lên đây (thay vì
+  // state nội bộ của Tabs) để rail thu gọn của CollapsibleSidebar có thể nhảy thẳng đến đúng tab
+  // khi bấm icon tương ứng, không chỉ mở sidebar ra rồi người dùng phải tự bấm lại tab.
+  const [activeConfigTab, setActiveConfigTab] = useState('content')
+  // Bấm 1 icon trên rail thu gọn: chuyển đúng tab (nếu block đó nằm trong 1 tab cụ thể của
+  // ToeicSetupSidebar) rồi cuộn tới đúng block đó bằng id — đợi 1 nhịp render (setTimeout 0) để
+  // Tabs đã áp dụng xong tab mới trước khi scrollIntoView, nếu không phần tử có thể chưa có trong
+  // DOM (TabsContent khác chỉ render nội dung của tab đang active).
+  const openSidebarBlock = (tab, id) => {
+    if (tab) setActiveConfigTab(tab)
+    setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 0)
+  }
   // Part đang xem trong lúc làm bài — khác với selectedParts (các Part được CHỌN để đưa vào đề lúc bắt đầu)
   const [activePart, setActivePart] = useState(() => saved.activePart ?? null)
   const { allQuestions, setAllQuestions, allPassages, loadFiles, files, setFiles, removeFile, clearAll: clearFileLibrary } = useFileLibrary(saved, { parseFn: parseMarkdownWithPassages })
@@ -73,6 +88,10 @@ export default function ToeicPage() {
     partPassPct, setPartPassPctFor,
   } = config
   const isTopicMode = practiceMode === 'topic'
+  // Tab "mode"/"display" của ToeicSetupSidebar chỉ tồn tại khi KHÔNG ở topic mode (xem
+  // TabsTrigger trong ToeicSetupSidebar.jsx) — tính trực tiếp giá trị hợp lệ để truyền xuống thay
+  // vì set lại state trong effect (set-state-in-effect gây cascading render không cần thiết).
+  const effectiveConfigTab = isTopicMode && activeConfigTab !== 'content' ? 'content' : activeConfigTab
   // Học lọc theo tag (chuyên đề ngữ pháp, không có khái niệm Part) không có Part để chia tab/
   // nhóm — luôn cuộn chung 1 danh sách. Học lọc theo Part thì vẫn chia tab Part như Làm đề.
   const isTopicByTag = isTopicMode && topicFilterBy === 'tag'
@@ -95,6 +114,10 @@ export default function ToeicPage() {
   const finalizeSubmit = () => {
     finalizeSessionSubmit()
     timer.finalizeElapsed()
+    // Nộp bài xong luôn cần thấy đủ khối kết quả ngay — nếu đang thu gọn (vd do tự thu gọn trên
+    // màn hình nhỏ, hoặc người dùng đã thu gọn để tập trung làm bài) thì tự mở lại, không bắt
+    // phải tự bấm mở ra mới xem được điểm.
+    setSidebarCollapsed(false)
   }
 
   // Luyện tập có bật timer tham khảo: hết giờ chỉ dừng đếm (timeUp=true để hiện cảnh báo),
@@ -466,6 +489,23 @@ export default function ToeicPage() {
         collapsed={sidebarCollapsed}
         onCollapsedChange={setSidebarCollapsed}
         title="Cấu hình TOEIC"
+        icon={<HeadphonesIcon className="size-4" />}
+        quickActions={[
+          { key: 'upload', icon: <UploadIcon className="size-4" />, label: 'Thêm file .md / audio', onClick: () => openSidebarBlock(null, 'sidebar-block-upload') },
+          ...(allQuestions.length > 0 ? [
+            { key: 'listening', icon: <HeadphonesIcon className="size-4" />, label: 'Nghe (Listening)', onClick: () => openSidebarBlock('content', 'sidebar-block-listening') },
+            { key: 'reading', icon: <BookOpenIcon className="size-4" />, label: 'Đọc (Reading)', onClick: () => openSidebarBlock('content', 'sidebar-block-reading') },
+            { key: 'parts', icon: <ListFilterIcon className="size-4" />, label: isTopicMode ? 'Luyện riêng theo Part/chuyên đề' : 'Chọn Part', onClick: () => openSidebarBlock('content', 'sidebar-block-parts') },
+            { key: 'pass-target', icon: <TargetIcon className="size-4" />, label: 'Mục tiêu đạt theo Part', onClick: () => openSidebarBlock('content', 'sidebar-block-pass-target') },
+            ...(isTopicMode ? [
+              { key: 'time-topic', icon: <TimerIcon className="size-4" />, label: 'Giới hạn thời gian', onClick: () => openSidebarBlock('content', 'sidebar-block-time-topic') },
+            ] : [
+              { key: 'exam-style', icon: <FileTextIcon className="size-4" />, label: 'Hình thức', onClick: () => openSidebarBlock('mode', 'sidebar-block-exam-style') },
+              { key: 'time-mode', icon: <TimerIcon className="size-4" />, label: 'Giới hạn thời gian', onClick: () => openSidebarBlock('mode', 'sidebar-block-time-mode') },
+              { key: 'display', icon: <MonitorIcon className="size-4" />, label: 'Hiển thị', onClick: () => openSidebarBlock('display', 'sidebar-block-display') },
+            ]),
+          ] : []),
+        ]}
       >
         <div className="flex items-center gap-2 pb-4 border-b">
           <div className="text-sm font-bold flex-1">Cấu hình TOEIC</div>
@@ -485,7 +525,7 @@ export default function ToeicPage() {
           >ℹ️ Chế độ Học hoạt động thế nào?</button>
         )}
 
-        <div className="flex flex-col gap-3 py-5">
+        <div id="sidebar-block-upload" className="flex flex-col gap-3 py-5">
           <div
             className={`block w-full text-center py-4 px-3 rounded-lg border-[1.5px] border-dashed text-sm text-muted-foreground cursor-pointer transition-colors ${
               dragOver ? 'border-primary text-foreground' : ''
@@ -625,6 +665,8 @@ export default function ToeicPage() {
             setDictationMatchThreshold={setDictationMatchThreshold}
             partPassPct={partPassPct}
             setPartPassPctFor={setPartPassPctFor}
+            activeTab={effectiveConfigTab}
+            setActiveTab={setActiveConfigTab}
             poolSize={poolSize}
             onBuildQuiz={buildQuiz}
             hasQuestions={questions.length > 0}
