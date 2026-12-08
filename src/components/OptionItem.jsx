@@ -26,7 +26,7 @@ export default function OptionItem({ optionKey, text, status, disabled, hideText
   return (
     <div
       className={cn(
-        'flex items-start gap-3 bg-card border-[1.5px] rounded-lg px-4 py-3 select-none transition-colors',
+        'flex items-center gap-3 bg-card border-[1.5px] rounded-lg px-4 py-3 select-none transition-colors',
         STATUS_STYLES[status],
         disabled ? 'cursor-default' : 'cursor-pointer hover:border-primary/50',
         className
@@ -36,7 +36,7 @@ export default function OptionItem({ optionKey, text, status, disabled, hideText
       <span className={cn('w-7 h-7 shrink-0 rounded-md flex items-center justify-center text-xs font-bold', KEY_STATUS_STYLES[status])}>
         {optionKey}
       </span>
-      {!hideText && <span className="text-sm leading-normal pt-0.5">{text}</span>}
+      {!hideText && <span className="text-sm leading-normal">{text}</span>}
     </div>
   )
 }

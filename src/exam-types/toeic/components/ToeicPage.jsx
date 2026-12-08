@@ -53,7 +53,7 @@ export default function ToeicPage() {
   const { allQuestions, setAllQuestions, allPassages, loadFiles, files, setFiles, removeFile, clearAll: clearFileLibrary } = useFileLibrary(saved, { parseFn: parseMarkdownWithPassages })
   // Audio/ảnh cho Listening (Part 1-4) — sống riêng trong phiên làm việc, KHÔNG lưu vào session/
   // export vì object URL (blob:) chết khi reload trang, không thể phục hồi được qua localStorage.
-  const { audioByNumber, audioLowByNumber, imageByNumber, audioFolderName, unmatchedFiles, loadAudioFolder, clearAudioLibrary } = useAudioLibrary()
+  const { audioByNumber, audioLowByNumber, imageByNumber, difficultyAudioByNumber, audioFolderName, unmatchedFiles, loadAudioFolder, clearAudioLibrary } = useAudioLibrary()
   const fileRef = useRef()
   const audioFolderRef = useRef()
   const importResultRef = useRef()
@@ -329,6 +329,7 @@ export default function ToeicPage() {
   const getAudioUrl = (q) => q?.number != null ? audioByNumber[q.number] : undefined
   const getAudioLowUrl = (q) => q?.number != null ? audioLowByNumber[q.number] : undefined
   const getImageUrl = (q) => q?.number != null ? imageByNumber[q.number] : undefined
+  const getDifficultyAudio = (q) => q?.number != null ? difficultyAudioByNumber[q.number] : undefined
 
   const goToReviewQuestion = (i) => {
     setHighlightIndex(i)
@@ -465,6 +466,7 @@ export default function ToeicPage() {
                     getAudioUrl={getAudioUrl}
                     getAudioLowUrl={getAudioLowUrl}
                     getImageUrl={getImageUrl}
+                    getDifficultyAudio={getDifficultyAudio}
                     getOptionStatusAt={getOptionStatusAt}
                     toggleOptionAt={(i, key) => toggleOptionAt(i, key, { timeUp })}
                     confirmAt={(i) => confirmAt(i, { timeUp })}
@@ -565,7 +567,8 @@ export default function ToeicPage() {
             <div className="text-[0.76rem] text-muted-foreground -mt-1 flex flex-col gap-1">
               <div>
                 Đã nạp từ <strong>{audioFolderName}</strong>: {Object.keys(audioByNumber).length} audio,{' '}
-                {Object.keys(audioLowByNumber).length} audio chậm, {Object.keys(imageByNumber).length} ảnh
+                {Object.keys(audioLowByNumber).length} audio chậm, {Object.keys(imageByNumber).length} ảnh,{' '}
+                {Object.values(difficultyAudioByNumber).reduce((sum, urls) => sum + Object.keys(urls).length, 0)} audio điểm khó
                 {unmatchedFiles.length > 0 && <>, {unmatchedFiles.length} file không khớp tên</>}
               </div>
               {unmatchedFiles.length > 0 && (

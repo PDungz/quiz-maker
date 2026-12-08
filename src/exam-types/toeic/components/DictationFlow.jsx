@@ -39,7 +39,7 @@ function lineLabel(part, idx) {
 // savedTranscriptInputs/onTranscriptInputsSaved: ToeicPage lưu lại nội dung đã gõ để xuất file/
 // lưu làm dở/nạp lại không bị mất, không chỉ sống trong state nội bộ của component này.
 export default function DictationFlow({
-  options, correctAnswer, transcript, part, hideOptionsText, matchThreshold,
+  options, correctAnswer, transcript, soundText, part, hideOptionsText, matchThreshold,
   answeredSelection, savedTranscriptInputs, onTranscriptInputsSaved, onDone,
 }) {
   const [selected, setSelected] = useState(answeredSelection ?? null)
@@ -47,6 +47,9 @@ export default function DictationFlow({
   const isCorrectChoice = selected === correctAnswer
 
   const lines = splitTranscriptLines(transcript)
+  // Dòng cách đọc nối/nuốt âm (vd "Who-ziz reviewin-thuh...") khớp 1-1 theo index với lines — chỉ
+  // để hiển thị tham khảo, KHÔNG dùng để chấm (chấm luôn dựa vào transcript gốc ở trên).
+  const soundLines = soundText ? splitTranscriptLines(soundText) : []
   const [inputs, setInputs] = useState(() => savedTranscriptInputs ?? lines.map(() => ''))
   const [checked, setChecked] = useState(() => !!savedTranscriptInputs)
 
@@ -99,26 +102,34 @@ export default function DictationFlow({
     const label = lineLabel(part, row)
     const isCorrect = results?.[row]
     const pct = percents?.[row]
+    // Chỉ hiển thị tham khảo, đi theo đúng cờ ẩn chữ đang dùng cho đáp án (hideOptionsText) —
+    // không phụ thuộc đã Kiểm tra hay chưa, không ảnh hưởng gì đến inputs/percents/results ở trên.
+    const soundLine = !hideOptionsText ? soundLines[row] : null
     const right = row < lines.length
       ? (
-        <div className="flex items-center gap-3 h-full">
-          <span className="w-7 h-7 shrink-0 rounded-md flex items-center justify-center text-xs font-bold bg-muted text-muted-foreground">
-            {label}
-          </span>
-          {!checked ? (
-            <Input
-              value={inputs[row]}
-              onChange={e => setInputs(prev => prev.map((v, i) => (i === row ? e.target.value : v)))}
-              onKeyDown={handleKeyDown}
-              placeholder="Gõ lại điều bạn nghe được..."
-            />
-          ) : (
-            <div className={`rounded-lg border px-3.5 py-2.5 text-sm flex items-center gap-2 flex-1 min-w-0 h-10 ${isCorrect ? 'border-success bg-success/10' : 'border-destructive bg-destructive/10'}`}>
-              <Badge variant={isCorrect ? 'default' : 'destructive'} className={`shrink-0 ${isCorrect ? 'bg-success text-success-foreground' : ''}`}>
-                {pct}%
-              </Badge>
-              <span className="min-w-0 truncate">{inputs[row] || <span className="text-muted-foreground italic">(bỏ trống)</span>}</span>
-            </div>
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-3">
+            <span className="w-7 h-7 shrink-0 rounded-md flex items-center justify-center text-xs font-bold bg-muted text-muted-foreground">
+              {label}
+            </span>
+            {!checked ? (
+              <Input
+                value={inputs[row]}
+                onChange={e => setInputs(prev => prev.map((v, i) => (i === row ? e.target.value : v)))}
+                onKeyDown={handleKeyDown}
+                placeholder="Gõ lại điều bạn nghe được..."
+              />
+            ) : (
+              <div className={`rounded-lg border px-3.5 py-2.5 text-sm flex items-center gap-2 flex-1 min-w-0 h-10 ${isCorrect ? 'border-success bg-success/10' : 'border-destructive bg-destructive/10'}`}>
+                <Badge variant={isCorrect ? 'default' : 'destructive'} className={`shrink-0 ${isCorrect ? 'bg-success text-success-foreground' : ''}`}>
+                  {pct}%
+                </Badge>
+                <span className="min-w-0 truncate">{inputs[row] || <span className="text-muted-foreground italic">(bỏ trống)</span>}</span>
+              </div>
+            )}
+          </div>
+          {soundLine && (
+            <p className="pl-10 text-xs text-muted-foreground italic">{soundLine}</p>
           )}
         </div>
       )

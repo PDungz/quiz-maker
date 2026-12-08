@@ -1,57 +1,13 @@
-// Dữ liệu thuần (text/bảng) cho ToeicReadingHelpModal.jsx — tách khỏi file UI để sửa nội dung
-// hướng dẫn không phải đọc/động vào JSX. Không có JSX ở đây để file có thể là .js thuần.
-
-export const FIELDS = [
-  ['part', 'Không', 'Part của câu hỏi: 5, 6 hoặc 7'],
-  ['number', 'Khuyến nghị', 'Số thứ tự câu hỏi thật trong đề, vd 101-200. App hiển thị đúng số này thay vì tự đếm, vì tự đếm sẽ sai khi lọc theo Part'],
-  ['passage_id', 'Không', 'Gắn câu hỏi vào 1 đoạn văn dùng chung (bắt buộc với Part 6-7), vd p1'],
-  ['tags', 'Bắt buộc (Part 5-6)', 'Chuyên đề ngữ pháp câu hỏi đang kiểm tra, PHẢI chọn đúng 1 tag trong danh sách chuẩn (xem bảng "Danh sách tag chuẩn" bên dưới), vd [thi]. Không được bỏ trống với Part 5-6 — dùng để lọc câu hỏi ở tab Học'],
-  ['question', 'Có', 'Nội dung câu hỏi'],
-  ['options', 'Có', 'Các lựa chọn dạng key-value'],
-  ['correct_answer', 'Có', 'Key đáp án đúng, vd A'],
-  ['explanation', 'Có', 'Lời giải đầy đủ 4 phần: Dịch / Chọn X vì / Các đáp án / Ghi nhớ, dùng tag <hl type="..."> để đánh dấu dấu hiệu nhận biết'],
-]
-
-// Danh sách tag chuẩn — PHẢI đồng bộ với TOPIC_TAGS trong ToeicTopicHelpModal.jsx (tab Học dùng
-// đúng danh sách này để hiển thị gợi ý lọc theo chuyên đề). Mỗi câu Part 5-6 bắt buộc chọn đúng 1
-// tag phù hợp nhất trong danh sách — không tự đặt tên tag khác, không bỏ trống.
-export const TOPIC_TAGS = [
-  ['thi', 'Thì động từ (hiện tại/quá khứ/tương lai đơn, tiếp diễn, hoàn thành...)'],
-  ['chu-ngu-dong-tu', 'Hoà hợp chủ ngữ — động từ'],
-  ['tu-loai', 'Từ loại (danh từ/động từ/tính từ/trạng từ)'],
-  ['gioi-tu', 'Giới từ'],
-  ['menh-de-quan-he', 'Mệnh đề quan hệ'],
-  ['lien-tu', 'Liên từ / từ nối'],
-  ['so-sanh', 'So sánh (hơn, nhất, bằng)'],
-  ['bi-dong', 'Câu bị động'],
-  ['dien-cau', 'Điền câu vào đoạn văn (Part 6) — chọn câu phù hợp mạch văn, không phải điểm ngữ pháp đơn lẻ'],
-]
-
-export const HL_TYPES = [
-  ['grammar', 'Dấu hiệu ngữ pháp (thì, cấu trúc, loại từ cần điền)'],
-  ['time', 'Dấu hiệu thời gian (last week, by the time, since...)'],
-  ['collocation', 'Collocation / đi kèm cố định (increase in, responsible for...)'],
-  ['connector', 'Từ nối / liên từ (however, therefore, in addition...)'],
-  ['vocab', 'Từ vựng/thành ngữ cần chú ý nghĩa'],
-]
-
-export const PASSAGE_FIELDS = [
-  ['kind', 'Có', 'Luôn là passage để đánh dấu đây là đoạn văn, không phải câu hỏi'],
-  ['id', 'Có', 'Định danh đoạn văn, dùng để câu hỏi tham chiếu qua passage_id, vd p1'],
-  ['title', 'Không', 'Tiêu đề đoạn văn'],
-  ['content', 'Có', 'Nội dung đoạn văn, dùng | để giữ format xuống dòng'],
-]
-
-export const FULL_GUIDE = `# Quy tắc định dạng file đề TOEIC Reading (.md) — Quiz Maker
+# Quy tắc định dạng file đề TOEIC Reading (.md) — Quiz Maker
 
 Tài liệu này mô tả định dạng file Markdown cho đề TOEIC Reading (Part 5-7).
 Dùng để: (1) người đọc tự viết file tay, (2) làm prompt đưa cho AI generate bộ đề đúng chuẩn.
 
 ## Cấu trúc tổng quát
 
-File gồm nhiều block, mỗi block nằm giữa hai dấu \`---\`. Có 2 loại block:
-1. Block đoạn văn (\`kind: passage\`) — dùng chung cho nhiều câu hỏi, đặc trưng của Part 6-7.
-2. Block câu hỏi — giống Quiz thường, có thêm \`part\`, \`number\`, \`passage_id\` và \`tags\`.
+File gồm nhiều block, mỗi block nằm giữa hai dấu `---`. Có 2 loại block:
+1. Block đoạn văn (`kind: passage`) — dùng chung cho nhiều câu hỏi, đặc trưng của Part 6-7.
+2. Block câu hỏi — giống Quiz thường, có thêm `part`, `number`, `passage_id` và `tags`.
 
 ## Số câu hỏi chuẩn theo từng Part (quan trọng)
 
@@ -61,17 +17,17 @@ File gồm nhiều block, mỗi block nằm giữa hai dấu \`---\`. Có 2 lo�
 - **Part 7** (number 147-200): 1 đoạn văn (thông báo, email, quảng cáo, bài báo...) đi kèm TỪ 2 ĐẾN 4 câu hỏi,
   tuỳ độ dài đoạn văn (đoạn ngắn ~2 câu, đoạn dài ~4 câu).
 
-Mỗi đoạn văn khai báo 1 block \`kind: passage\` riêng, và TẤT CẢ câu hỏi thuộc đoạn văn đó phải
-cùng trỏ \`passage_id\` về đúng \`id\` của nó — app sẽ tự nhóm và hiển thị chung 1 khối (đoạn văn +
+Mỗi đoạn văn khai báo 1 block `kind: passage` riêng, và TẤT CẢ câu hỏi thuộc đoạn văn đó phải
+cùng trỏ `passage_id` về đúng `id` của nó — app sẽ tự nhóm và hiển thị chung 1 khối (đoạn văn +
 toàn bộ câu hỏi của nó), đúng như cách đề thi thật trình bày.
 
-Mỗi câu hỏi nên có field \`number\` đúng số thứ tự thật trong đề — app hiển thị đúng số này, không
+Mỗi câu hỏi nên có field `number` đúng số thứ tự thật trong đề — app hiển thị đúng số này, không
 tự đếm theo vị trí trong file.
 
 ## Field tags cho tab Học (BẮT BUỘC với Part 5-6)
 
-Mỗi câu Part 5-6 BẮT BUỘC gắn field \`tags\` với ĐÚNG MỘT tag chuyên đề ngữ pháp mà câu đó đang
-kiểm tra (vd \`tags: [thi]\`) — không được bỏ trống, không tự đặt tên tag khác ngoài danh sách
+Mỗi câu Part 5-6 BẮT BUỘC gắn field `tags` với ĐÚNG MỘT tag chuyên đề ngữ pháp mà câu đó đang
+kiểm tra (vd `tags: [thi]`) — không được bỏ trống, không tự đặt tên tag khác ngoài danh sách
 chuẩn dưới đây. Dùng để tab "Học" trong app lọc riêng theo chuyên đề thay vì làm cả đề theo Part.
 Part 7 là đọc hiểu, không kiểm tra ngữ pháp nên không cần tags.
 
@@ -97,10 +53,10 @@ giữa các đề khác nhau.
 
 | Trường | Bắt buộc | Mô tả |
 |---|---|---|
-| kind | Có | Luôn là \`passage\` |
+| kind | Có | Luôn là `passage` |
 | id | Có | Định danh đoạn văn, vd p6-1, p7-1 |
 | title | Không | Tiêu đề đoạn văn |
-| content | Có | Nội dung đoạn văn, dùng \\| để giữ format. Với Part 6, đánh số các chỗ trống bằng (1) (2) (3) (4) ngay trong nội dung |
+| content | Có | Nội dung đoạn văn, dùng \| để giữ format. Với Part 6, đánh số các chỗ trống bằng (1) (2) (3) (4) ngay trong nội dung |
 
 ## Block câu hỏi
 
@@ -113,16 +69,16 @@ giữa các đề khác nhau.
 | question | Có | Nội dung câu hỏi |
 | options | Có | Các lựa chọn dạng key: value |
 | correct_answer | Có | Key đáp án đúng, vd A |
-| explanation | Có | Lời giải đầy đủ theo chuẩn 4 phần ở mục dưới, dùng dạng nhiều dòng \`explanation: |\` |
+| explanation | Có | Lời giải đầy đủ theo chuẩn 4 phần ở mục dưới, dùng dạng nhiều dòng `explanation: |` |
 
 Các trường khác (id, category, difficulty, point...) giống hệt Quiz thường.
 
 ## Chuẩn viết explanation (quan trọng)
 
-Mỗi \`explanation\` phải đủ 4 phần, theo đúng thứ tự và đúng nhãn dưới đây. Viết bằng tiếng Việt,
+Mỗi `explanation` phải đủ 4 phần, theo đúng thứ tự và đúng nhãn dưới đây. Viết bằng tiếng Việt,
 KHÔNG dùng icon / emoji, KHÔNG dùng ký tự trang trí. Các phần cách nhau một dòng trống.
 
-Dùng dạng nhiều dòng của YAML (\`explanation: |\`), nội dung thụt vào 2 dấu cách.
+Dùng dạng nhiều dòng của YAML (`explanation: |`), nội dung thụt vào 2 dấu cách.
 
 ### Phần 1. Dịch:
 Dịch nghĩa tiếng Việt của cả câu.
@@ -132,11 +88,11 @@ Dịch nghĩa tiếng Việt của cả câu.
 
 ### Phần 2. Chọn X vì:
 (X là chữ cái đáp án đúng.) Nêu lý do chọn, chỉ rõ vị trí chỗ trống cần loại từ gì hoặc thông tin nào
-trong đoạn văn dẫn đến đáp án. Bọc đúng cụm là dấu hiệu bằng thẻ \`<hl>\` (xem mục dưới).
+trong đoạn văn dẫn đến đáp án. Bọc đúng cụm là dấu hiệu bằng thẻ `<hl>` (xem mục dưới).
 
 ### Phần 3. Các đáp án:
 Liệt kê TẤT CẢ 4 đáp án, mỗi đáp án một dòng, dạng:
-\`- (A) từ (loại từ): nghĩa → ĐÚNG\` hoặc \`→ loại, lý do\`
+`- (A) từ (loại từ): nghĩa → ĐÚNG` hoặc `→ loại, lý do`
 - Part 5-6 ngữ pháp / từ loại: bắt buộc ghi loại từ (n, v, adj, adv, V2/V3, V-ing...) và nghĩa tiếng Việt của từng từ.
   Nếu một từ có nhiều loại từ (vd "refund" vừa là n vừa là v) thì ghi cả hai.
 - Part 6 điền câu và Part 7: ghi nghĩa tiếng Việt của từng đáp án và lý do loại (sai ngữ cảnh, không có trong đoạn văn, ngược thông tin...).
@@ -148,9 +104,9 @@ kèm ít nhất 1 ví dụ tiếng Anh có dịch tiếng Việt trong ngoặc.
 
 ## Đánh dấu dấu hiệu nhận biết trong explanation
 
-Khi viết \`explanation\`, bọc đúng cụm từ là "dấu hiệu nhận biết" bằng tag \`<hl type="...">...</hl>\`
+Khi viết `explanation`, bọc đúng cụm từ là "dấu hiệu nhận biết" bằng tag `<hl type="...">...</hl>`
 để app highlight bằng màu riêng cho từng loại — giống cách sách luyện thi dùng nhiều màu bút dạ
-quang khi chữa bài. KHÔNG bọc cả câu, chỉ bọc đúng cụm từ là dấu hiệu. Dùng \`<hl>\` ở phần
+quang khi chữa bài. KHÔNG bọc cả câu, chỉ bọc đúng cụm từ là dấu hiệu. Dùng `<hl>` ở phần
 "Chọn X vì" và phần "Ghi nhớ".
 
 Các type hợp lệ:
@@ -165,6 +121,7 @@ Các type hợp lệ:
 
 ## Ví dụ Part 5 (không cần passage_id, có tags chuyên đề)
 
+```
 ---
 id: t5-001
 part: 5
@@ -190,9 +147,11 @@ explanation: |
 
   Ghi nhớ: <hl type="collocation">increase + N</hl> = làm tăng cái gì (ngoại động từ); <hl type="collocation">an increase in + N</hl> = sự tăng về cái gì. Ví dụ: Sales increased by 10 percent last year. (Doanh số tăng 10 phần trăm năm ngoái.)
 ---
+```
 
 ## Ví dụ Part 6 (1 đoạn văn + ĐÚNG 4 câu hỏi theo 4 chỗ trống (1)(2)(3)(4))
 
+```
 ---
 kind: passage
 id: p6-1
@@ -311,9 +270,11 @@ explanation: |
 
   Ghi nhớ: <hl type="grammar">when / after / before / as soon as + hiện tại đơn</hl> (không dùng will) khi nói về tương lai. Ví dụ: Please call me when you arrive. (Hãy gọi tôi khi bạn đến.)
 ---
+```
 
 ## Ví dụ Part 7 (1 đoạn văn + 2-4 câu hỏi, ở đây 3 câu — thường không gắn tags vì là đọc hiểu, không kiểm tra ngữ pháp)
 
+```
 ---
 kind: passage
 id: p7-1
@@ -403,6 +364,7 @@ explanation: |
 
   Ghi nhớ: <hl type="collocation">let + người + know</hl> = báo cho ai biết; <hl type="time">by + mốc thời gian</hl> = trước hoặc muộn nhất vào thời điểm đó. Ví dụ: Let us know by noon if you plan to join. (Hãy báo cho chúng tôi trước trưa nếu bạn định tham gia.)
 ---
+```
 
 ## Quy tắc quan trọng
 
@@ -419,6 +381,7 @@ explanation: |
 11. Không thêm text nào ngoài các block --- ... ---.
 
 ---
+
 # YÊU CẦU (điền vào phần dưới rồi gửi cho AI để generate bộ đề)
 
 Part muốn tạo: <5 / 6 / 7 / mix>
@@ -427,4 +390,4 @@ Chuyên đề ngữ pháp muốn tập trung (nếu có): <vd: thì, hoà hợp 
 Chủ đề đoạn văn (nếu Part 6-7): <vd: email công việc, thông báo nội bộ, quảng cáo>
 Ghi chú thêm: <vd: độ khó, tránh trùng chủ đề đã có>
 Lưu ý bắt buộc: explanation phải đủ 4 phần Dịch / Chọn X vì / Các đáp án / Ghi nhớ, không dùng icon.
-Lưu ý bắt buộc: MỌI câu Part 5-6 phải gắn đúng 1 tag trong danh sách tag chuẩn ở mục "Field tags" — không bỏ trống, không tự đặt tag mới.`
+Lưu ý bắt buộc: MỌI câu Part 5-6 phải gắn đúng 1 tag trong danh sách tag chuẩn ở mục "Field tags" — không bỏ trống, không tự đặt tag mới.

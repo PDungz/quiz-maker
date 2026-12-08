@@ -1,17 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
-
-const TOPIC_TAGS = [
-  ['thi', 'Thì động từ (hiện tại/quá khứ/tương lai đơn, tiếp diễn, hoàn thành...)'],
-  ['chu-ngu-dong-tu', 'Hoà hợp chủ ngữ — động từ'],
-  ['tu-loai', 'Từ loại (danh từ/động từ/tính từ/trạng từ)'],
-  ['gioi-tu', 'Giới từ'],
-  ['menh-de-quan-he', 'Mệnh đề quan hệ'],
-  ['lien-tu', 'Liên từ / từ nối'],
-  ['so-sanh', 'So sánh (hơn, nhất, bằng)'],
-  ['bi-dong', 'Câu bị động'],
-  ['dien-cau', 'Điền câu vào đoạn văn (Part 6) — chọn câu phù hợp mạch văn, không phải điểm ngữ pháp đơn lẻ'],
-]
+import { TOPIC_TAGS } from './topicTags'
 
 // Hướng dẫn riêng cho tab "Học" — khác hẳn trọng tâm với 2 hướng dẫn định dạng file đầy đủ của
 // Làm đề (ToeicReadingHelpModal/ToeicListeningHelpModal). Ở đây không lặp lại toàn bộ cấu trúc

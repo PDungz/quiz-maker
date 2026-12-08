@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { ExplanationText } from '../../../features/results'
 import DictationFlow from './DictationFlow'
 import AudioPlayer from './AudioPlayer'
+import DifficultyPoints from './DifficultyPoints'
 
 // 1 đoạn văn/ảnh/audio (passage) + TOÀN BỘ câu hỏi thuộc nó, bọc chung trong 1 khung ngoài duy
 // nhất — đặc trưng TOEIC Part 6-7 (1 đoạn văn) và Part 1-4 (1 ảnh hoặc 1 audio dùng chung).
@@ -15,6 +16,7 @@ import AudioPlayer from './AudioPlayer'
 export default function PassageQuestionGroup({
   passage, questions, questionIndexOf, answers, revealed, locked, partHeading,
   getOptionStatusAt, toggleOptionAt, confirmAt, skipAt, getAudioUrl, getAudioLowUrl, getImageUrl,
+  getDifficultyAudio,
   dictationMode = false, hideListeningText = false, dictationMatchThreshold = 80, confirmDictationAt,
   dictationInputs = {}, saveDictationInputs,
 }) {
@@ -56,13 +58,17 @@ export default function PassageQuestionGroup({
           <img src={imageUrl} alt={`Câu ${q.number ?? i + 1}`} className="rounded-lg border max-h-80 object-contain" />
         )}
         {perQuestionAudioUrl && (
-          <AudioPlayer src={perQuestionAudioUrl} srcLow={perQuestionAudioLowUrl} />
+          <>
+            <AudioPlayer src={perQuestionAudioUrl} srcLow={perQuestionAudioLowUrl} />
+            <DifficultyPoints difficultyPoints={q.difficultyPoints} difficultyAudio={getDifficultyAudio?.(q)} />
+          </>
         )}
         {isDictation ? (
           <DictationFlow
             options={q.options}
             correctAnswer={q.correct_answer[0]}
             transcript={q.transcript}
+            soundText={q.soundText}
             part={q.part}
             hideOptionsText={hideOptionsText}
             matchThreshold={dictationMatchThreshold}
@@ -113,8 +119,13 @@ export default function PassageQuestionGroup({
     return (
       <div className="mb-8">
         {heading}
-        {groupAudioUrl && <AudioPlayer src={groupAudioUrl} srcLow={groupAudioLowUrl} className="mb-4" />}
-        <div className="flex flex-col gap-4">{inner}</div>
+        {groupAudioUrl && (
+          <>
+            <AudioPlayer src={groupAudioUrl} srcLow={groupAudioLowUrl} className="mb-2" />
+            <DifficultyPoints difficultyPoints={questions[0].difficultyPoints} difficultyAudio={getDifficultyAudio?.(questions[0])} />
+          </>
+        )}
+        <div className="flex flex-col gap-4 mt-4">{inner}</div>
       </div>
     )
   }
@@ -134,7 +145,12 @@ export default function PassageQuestionGroup({
               <CardContent className="flex flex-col gap-3">
                 {passage.title && <h3 className="font-semibold">{passage.title}</h3>}
                 {isAudioPassage ? (
-                  groupAudioUrl && <AudioPlayer src={groupAudioUrl} srcLow={groupAudioLowUrl} />
+                  groupAudioUrl && (
+                    <>
+                      <AudioPlayer src={groupAudioUrl} srcLow={groupAudioLowUrl} />
+                      <DifficultyPoints difficultyPoints={questions[0].difficultyPoints} difficultyAudio={getDifficultyAudio?.(questions[0])} />
+                    </>
+                  )
                 ) : (
                   <p className="text-sm whitespace-pre-wrap leading-relaxed">{passage.content}</p>
                 )}

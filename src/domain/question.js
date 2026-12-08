@@ -24,4 +24,6 @@
  * @property {number|null} [part] - TOEIC part number (1-7); null for plain quiz
  * @property {number|null} [number] - real exam question number (e.g. 101-200); null for plain quiz
  * @property {string} [transcript] - TOEIC Listening audio transcript, used by "Nghe & gõ lại" dictation mode
+ * @property {string} [soundText] - same line layout as transcript, but respelled to show natural linking/reduction pronunciation (e.g. "Who-ziz reviewin-thuh"); display-only reference in dictation mode, never used for grading
+ * @property {Array<{type: 'linking'|'reduction', target: string, clearText: string, clipText: string}>} [difficultyPoints] - TOEIC Listening hard-to-hear points (linking/reduction), each with a clear-reading audio and a natural-speed clip, tagged with which part of the audio (question/A/B/C/D) it belongs to
  */

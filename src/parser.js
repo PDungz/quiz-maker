@@ -171,5 +171,26 @@ function buildQuestion(obj) {
     // transcript: nguyên văn lời đọc trong audio (TOEIC Listening). Dùng cho chế độ "Nghe & gõ lại"
     // ở tab Học — người học gõ lại câu đã nghe, app chấm gần đúng so với transcript gốc.
     transcript: obj.transcript || '',
+    // sound_text: giống transcript (multiline, mỗi dòng ứng 1 câu/đáp án theo đúng thứ tự), nhưng
+    // viết lại THEO CÁCH ĐỌC NỐI/NUỐT ÂM thực tế thay vì chính tả chuẩn (vd "Who is reviewing the"
+    // → "Who-ziz reviewin-thuh") — CHỈ hiển thị tham khảo ngay dưới câu hỏi/đáp án ở chế độ "Nghe &
+    // gõ lại", KHÔNG dùng để chấm điểm (chấm luôn dựa vào transcript). Rỗng nếu câu không khai báo.
+    soundText: obj.sound_text || '',
+    // difficulty_points: danh sách các "điểm khó nghe" trong câu (TOEIC Listening) — mỗi điểm là
+    // 1 cụm bị nối âm (linking) hoặc nuốt âm (reduction), có 2 audio minh hoạ (clear: đọc rõ, clip:
+    // đọc liền cả cụm ở tốc độ gốc) để đối chiếu. target cho biết cụm đó nằm ở đâu trong origin.mp3
+    // (câu hỏi hay 1 trong các đáp án đọc bằng lời — chủ yếu dùng cho Part 2) — mặc định 'question'
+    // nếu không ghi. Xem features/audio-library để biết quy ước đặt tên file theo type + thứ tự
+    // xuất hiện (vd linking-1-clear.mp3). Rỗng nếu câu không khai báo.
+    difficultyPoints: Array.isArray(obj.difficulty_points)
+      ? obj.difficulty_points
+        .filter(p => p && typeof p === 'object' && (p.type === 'linking' || p.type === 'reduction'))
+        .map(p => ({
+          type: p.type,
+          target: p.target || 'question',
+          clearText: p.clear_text || '',
+          clipText: p.clip_text || '',
+        }))
+      : [],
   };
 }
