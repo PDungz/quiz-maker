@@ -34,7 +34,7 @@ export default function ReviewScrollView({ questions, answers, reviewFilter, sco
           <Card
             key={i}
             id={`review-q-${i}`}
-            className={`border-l-[3px] ${STATUS_BORDER[status]} ${
+            className={`scroll-mt-4 border-l-[3px] ${STATUS_BORDER[status]} ${
               i === highlightIndex ? 'ring-2 ring-primary shadow-[0_0_0_4px_rgba(127,127,127,0.18)] transition-shadow duration-150' : ''
             }`}
           >
@@ -56,7 +56,7 @@ export default function ReviewScrollView({ questions, answers, reviewFilter, sco
                 {scoreMode === 'point' && (
                   <Badge variant="secondary">{isOk ? getPoint(q, pointMode, customPoints) : 0}/{getPoint(q, pointMode, customPoints)} điểm</Badge>
                 )}
-                <span className="ml-auto text-sm text-muted-foreground">#{i + 1}</span>
+                <span className="ml-auto text-sm text-muted-foreground">#{q.number ?? i + 1}</span>
               </div>
 
               <div>

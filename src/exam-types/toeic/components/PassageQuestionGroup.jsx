@@ -14,7 +14,7 @@ import DifficultyPoints from './DifficultyPoints'
 // audioUrl: audio dùng chung cho cả nhóm (Part 2-4) hoặc riêng từng câu (Part 1), lấy theo
 // q.number khớp với file đã nạp qua features/audio-library. imageUrl: ảnh minh hoạ Part 1.
 export default function PassageQuestionGroup({
-  passage, questions, questionIndexOf, answers, revealed, locked, partHeading,
+  passage, questions, questionIndexOf, answers, revealed, locked, partHeading, highlightIndex,
   getOptionStatusAt, toggleOptionAt, confirmAt, skipAt, getAudioUrl, getAudioLowUrl, getImageUrl,
   getDifficultyAudio,
   dictationMode = false, hideListeningText = false, dictationMatchThreshold = 80, confirmDictationAt,
@@ -42,7 +42,13 @@ export default function PassageQuestionGroup({
     const hideQuestionText = isListeningPart && hideListeningText && !answeredQ
     const hideOptionsText = isListeningPart && hideListeningText && !answeredQ
     return (
-      <div key={i} className="flex flex-col gap-3 border rounded-lg p-3.5 bg-background">
+      <div
+        key={i}
+        id={`question-${i}`}
+        className={`scroll-mt-4 flex flex-col gap-3 border rounded-lg p-3.5 bg-background ${
+          i === highlightIndex ? 'ring-2 ring-primary shadow-[0_0_0_4px_rgba(127,127,127,0.18)] transition-shadow duration-150' : ''
+        }`}
+      >
         {isMulti && (
           <div className="flex items-center gap-2">
             <Badge variant="outline">Nhiều đáp án</Badge>

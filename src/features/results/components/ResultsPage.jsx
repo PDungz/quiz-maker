@@ -118,7 +118,7 @@ export default function ResultsPage({ snapshot, onClose, onRetry }) {
                 <div key={i}
                   className={navDotClass({ isActive: i === selectedDotIndex, ok, isSkipped })}
                   onClick={() => goToQuestion(i)}
-                >{i + 1}</div>
+                >{q.number ?? i + 1}</div>
               )
             })}
           </div>

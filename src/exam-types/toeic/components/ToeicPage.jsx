@@ -340,6 +340,17 @@ export default function ToeicPage() {
     setTimeout(() => setHighlightIndex(cur => cur === i ? null : cur), 2000)
   }
 
+  // Bấm ô số câu trong lúc ĐANG LÀM BÀI (chưa allDone) — cuộn tới đúng câu đó trong vùng câu hỏi
+  // đang cuộn riêng (xem PassageQuestionGroup, mỗi câu có id question-${i}). Khác goToReviewQuestion
+  // (dùng id review-q-${i}, chỉ tồn tại ở trang kết quả) vì đây là 2 vùng DOM khác nhau.
+  const goToQuestionInProgress = (i) => {
+    setHighlightIndex(i)
+    requestAnimationFrame(() => {
+      document.getElementById(`question-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+    setTimeout(() => setHighlightIndex(cur => cur === i ? null : cur), 2000)
+  }
+
   // Làm lại subset câu hỏi đang xem từ 1 kết quả đã lưu (import từ file .md)
   const startRetryFromImported = (subset) => {
     if (!subset.length) return
@@ -366,48 +377,7 @@ export default function ToeicPage() {
         }`}
       >
 
-        {/* Khu vực tab Part / đếm giờ / lưu bài / nộp bài — đứng yên, không cuộn theo câu hỏi */}
-        {questions.length > 0 && !needsStart && !allDone && (
-          <div className="shrink-0 px-3.5 md:px-8 pt-4 md:pt-6 pb-3 md:pb-4 border-b flex justify-center">
-            <div className="w-full max-w-[880px] flex flex-col gap-3">
-              {effectiveSplitByPart && partsInQuestions.length > 1 && (
-                <div className="flex gap-1 bg-muted border rounded-lg w-full md:w-fit">
-                  {partsInQuestions.map(part => (
-                    <Button
-                      key={part}
-                      variant={effectiveActivePart === part ? 'default' : 'secondary'}
-                      size="sm"
-                      className="flex-1 md:flex-none md:w-24"
-                      onClick={() => setActivePart(part)}
-                    >Part {part}</Button>
-                  ))}
-                </div>
-              )}
-
-              {timerEnabled && timerStarted ? (
-                <Card className={`flex-row items-center gap-2.5 px-4 py-2.5 ${
-                  secondsLeft <= 30 ? 'border-destructive' : ''
-                } ${timerPaused ? 'opacity-70' : ''}`}>
-                  <span className="text-lg">⏱</span>
-                  <span className={`font-mono text-lg font-bold ${secondsLeft <= 30 ? 'text-destructive' : ''}`}>{formatTime(secondsLeft)}</span>
-                  <div className="ml-auto flex gap-2">
-                    <Button variant="outline" size="sm" onClick={saveProgress}>💾 Lưu</Button>
-                    <Button variant="destructive" size="sm" onClick={finalizeSubmit}>Nộp bài</Button>
-                  </div>
-                </Card>
-              ) : (
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={saveProgress}>💾 Lưu bài đang làm dở</Button>
-                  <Button variant="destructive" size="sm" className="ml-auto" onClick={finalizeSubmit} disabled={!questions.every((_, i) => revealed[i])}>
-                    Nộp bài 🏁
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Vùng câu hỏi — cuộn riêng, tách khỏi khu vực tab Part/đếm giờ/nộp bài phía trên */}
+        {/* Vùng câu hỏi — cuộn riêng, tab Part/đếm giờ/lưu bài/nộp bài đã chuyển lên đầu sidebar */}
         <div className="flex-1 overflow-y-auto flex flex-col items-center px-3.5 md:px-8 pt-4 md:pt-6 pb-8 md:pb-20">
         <div className="w-full max-w-[880px]">
 
@@ -462,6 +432,7 @@ export default function ToeicPage() {
                     answers={answers}
                     revealed={revealed}
                     locked={locked}
+                    highlightIndex={highlightIndex}
                     partHeading={showPartHeading ? g.part : null}
                     getAudioUrl={getAudioUrl}
                     getAudioLowUrl={getAudioLowUrl}
@@ -512,6 +483,129 @@ export default function ToeicPage() {
         <div className="flex items-center gap-2 pb-4 border-b">
           <div className="text-sm font-bold flex-1">Cấu hình TOEIC</div>
         </div>
+
+        {questions.length > 0 && !needsStart && !allDone && (
+          <div className="flex flex-col gap-3 pt-4 pb-5 border-b">
+            {timerEnabled && timerStarted ? (
+              <Card className={`flex-row items-center gap-2.5 px-4 py-2.5 ${
+                secondsLeft <= 30 ? 'border-destructive' : ''
+              } ${timerPaused ? 'opacity-70' : ''}`}>
+                <span className="text-lg">⏱</span>
+                <span className={`font-mono text-lg font-bold ${secondsLeft <= 30 ? 'text-destructive' : ''}`}>{formatTime(secondsLeft)}</span>
+                <div className="ml-auto flex gap-2">
+                  <Button variant="outline" size="sm" onClick={saveProgress}>💾 Lưu</Button>
+                  <Button variant="destructive" size="sm" onClick={finalizeSubmit}>Nộp bài</Button>
+                </div>
+              </Card>
+            ) : (
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" className="flex-1" onClick={saveProgress}>💾 Lưu bài</Button>
+                <Button variant="destructive" size="sm" className="flex-1" onClick={finalizeSubmit} disabled={!questions.every((_, i) => revealed[i])}>
+                  Nộp bài 🏁
+                </Button>
+              </div>
+            )}
+
+            {effectiveSplitByPart && partsInQuestions.length > 1 && (
+              <div className="flex gap-1 bg-muted border rounded-lg w-full">
+                {partsInQuestions.map(part => (
+                  <Button
+                    key={part}
+                    variant={effectiveActivePart === part ? 'default' : 'secondary'}
+                    size="sm"
+                    className="flex-1"
+                    onClick={() => setActivePart(part)}
+                  >Part {part}</Button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {questions.length > 0 && (
+          <div className="flex flex-col gap-2 pt-4 pb-5 border-b">
+            <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">
+              Câu hỏi{effectiveSplitByPart && effectiveActivePart && !allDone ? ` — Part ${effectiveActivePart}` : ''} {allDone && <span className={`font-bold ${passed ? 'text-success' : 'text-destructive'}`}>{pct}%</span>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {questions.map((q, i) => {
+                if (effectiveSplitByPart && !allDone && q.part !== effectiveActivePart) return null
+                const ans = answers[i] ?? new Set()
+                const wasAnswered = !!revealed[i]
+                const canShowResult = canShowNavDotResult(effectiveRevealMode, wasAnswered, allDone)
+                const ck = new Set(questions[i].correct_answer)
+                const isSkipped = !ans.size
+                const ok = canShowResult && !isSkipped && ans.size === ck.size && [...ans].every(k => ck.has(k))
+                const bad = canShowResult && !isSkipped && !ok
+                if (allDone && reviewFilter !== 'all') {
+                  const status = isSkipped ? 'skipped' : ok ? 'correct' : 'wrong'
+                  if (status !== reviewFilter) return null
+                }
+                const isActive = allDone && i === selectedDotIndex
+                return (
+                  <div
+                    key={i}
+                    className={`w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold border transition-colors cursor-pointer ${
+                      ok ? 'bg-success text-success-foreground border-success' :
+                      bad ? 'bg-destructive text-white border-destructive' :
+                      'bg-muted text-muted-foreground border-border hover:text-foreground hover:border-ring'
+                    } ${isActive ? 'outline outline-2 outline-ring outline-offset-1' : ''}`}
+                    onClick={() => { allDone ? goToReviewQuestion(i) : goToQuestionInProgress(i) }}
+                  >{q.number ?? i + 1}</div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {allDone && (
+          <ResultSidebarSummary
+            pct={pct}
+            passed={passed}
+            passPct={70}
+            scoreMode="count"
+            earnedPoint={earnedPoint}
+            maxPoint={maxPoint}
+            totalCorrect={totalCorrect}
+            totalWrong={questions.length - totalCorrect - totalSkipped}
+            totalSkipped={totalSkipped}
+            elapsedSeconds={elapsedSeconds}
+            timerEnabled={timerEnabled}
+            timerMinutes={timerMinutes}
+            startedAt={startedAt}
+            retrySelectionSize={retrySelection.size}
+            onRetrySelected={() => {
+              const subset = questions.filter((_, i) => retrySelection.has(i))
+              if (!subset.length) return
+              setQuestions(subset); setAnswers({}); setRevealed({}); setSubmitted(false); setDictationInputs({})
+              armTimer()
+              setReviewFilter('all'); setHighlightIndex(null); setSelectedDotIndex(null); setRetrySelection(new Set())
+              const firstPart = [...new Set(subset.map(q => q.part).filter(Boolean))].sort((a, b) => a - b)[0] ?? null
+              setActivePart(firstPart)
+            }}
+          >
+            {partScores.length > 0 && (
+              <div className="w-full flex flex-col gap-1.5 text-sm">
+                <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Theo Part</div>
+                {partScores.map(({ part, total, correct, pct: partPct, passPct: partTarget, passed: partPassed }) => (
+                  <div key={part} className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground">Part {part} ({correct}/{total})</span>
+                    <span className={`font-semibold ${partPassed ? 'text-success' : 'text-destructive'}`}>
+                      {partPct}% {partPassed ? '✓' : '✗'} <span className="text-muted-foreground font-normal">/ mục tiêu {partTarget}%</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <Button variant="outline" className="w-full" onClick={exportCurrentResult}>📥 Xuất kết quả (.md)</Button>
+            <Button variant="outline" className="w-full" onClick={resetToeic}>↺ Làm bài khác</Button>
+            <Button
+              variant="outline"
+              className="w-full text-muted-foreground hover:text-destructive hover:border-destructive"
+              onClick={clearAll}
+            >🗑 Xoá đề đã nạp</Button>
+          </ResultSidebarSummary>
+        )}
 
         <Tabs value={practiceMode} onValueChange={setPracticeMode} className="pt-4">
           <TabsList className="w-full">
@@ -674,91 +768,6 @@ export default function ToeicPage() {
             onBuildQuiz={buildQuiz}
             hasQuestions={questions.length > 0}
           />
-        )}
-
-        {questions.length > 0 && (
-          <div className="flex flex-col gap-2 border-t pt-5">
-            <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">
-              Câu hỏi{effectiveSplitByPart && effectiveActivePart && !allDone ? ` — Part ${effectiveActivePart}` : ''} {allDone && <span className={`font-bold ${passed ? 'text-success' : 'text-destructive'}`}>{pct}%</span>}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {questions.map((q, i) => {
-                if (effectiveSplitByPart && !allDone && q.part !== effectiveActivePart) return null
-                const ans = answers[i] ?? new Set()
-                const wasAnswered = !!revealed[i]
-                const canShowResult = canShowNavDotResult(effectiveRevealMode, wasAnswered, allDone)
-                const ck = new Set(questions[i].correct_answer)
-                const isSkipped = !ans.size
-                const ok = canShowResult && !isSkipped && ans.size === ck.size && [...ans].every(k => ck.has(k))
-                const bad = canShowResult && !isSkipped && !ok
-                if (allDone && reviewFilter !== 'all') {
-                  const status = isSkipped ? 'skipped' : ok ? 'correct' : 'wrong'
-                  if (status !== reviewFilter) return null
-                }
-                const isActive = allDone && i === selectedDotIndex
-                return (
-                  <div
-                    key={i}
-                    className={`w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold border transition-colors cursor-pointer ${
-                      ok ? 'bg-success text-success-foreground border-success' :
-                      bad ? 'bg-destructive text-white border-destructive' :
-                      'bg-muted text-muted-foreground border-border hover:text-foreground hover:border-ring'
-                    } ${isActive ? 'outline outline-2 outline-ring outline-offset-1' : ''}`}
-                    onClick={() => { if (allDone) goToReviewQuestion(i) }}
-                  >{i + 1}</div>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {allDone && (
-          <ResultSidebarSummary
-            pct={pct}
-            passed={passed}
-            passPct={70}
-            scoreMode="count"
-            earnedPoint={earnedPoint}
-            maxPoint={maxPoint}
-            totalCorrect={totalCorrect}
-            totalWrong={questions.length - totalCorrect - totalSkipped}
-            totalSkipped={totalSkipped}
-            elapsedSeconds={elapsedSeconds}
-            timerEnabled={timerEnabled}
-            timerMinutes={timerMinutes}
-            startedAt={startedAt}
-            retrySelectionSize={retrySelection.size}
-            onRetrySelected={() => {
-              const subset = questions.filter((_, i) => retrySelection.has(i))
-              if (!subset.length) return
-              setQuestions(subset); setAnswers({}); setRevealed({}); setSubmitted(false); setDictationInputs({})
-              armTimer()
-              setReviewFilter('all'); setHighlightIndex(null); setSelectedDotIndex(null); setRetrySelection(new Set())
-              const firstPart = [...new Set(subset.map(q => q.part).filter(Boolean))].sort((a, b) => a - b)[0] ?? null
-              setActivePart(firstPart)
-            }}
-          >
-            {partScores.length > 0 && (
-              <div className="w-full flex flex-col gap-1.5 text-sm">
-                <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Theo Part</div>
-                {partScores.map(({ part, total, correct, pct: partPct, passPct: partTarget, passed: partPassed }) => (
-                  <div key={part} className="flex items-center justify-between gap-2">
-                    <span className="text-muted-foreground">Part {part} ({correct}/{total})</span>
-                    <span className={`font-semibold ${partPassed ? 'text-success' : 'text-destructive'}`}>
-                      {partPct}% {partPassed ? '✓' : '✗'} <span className="text-muted-foreground font-normal">/ mục tiêu {partTarget}%</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-            <Button variant="outline" className="w-full" onClick={exportCurrentResult}>📥 Xuất kết quả (.md)</Button>
-            <Button variant="outline" className="w-full" onClick={resetToeic}>↺ Làm bài khác</Button>
-            <Button
-              variant="outline"
-              className="w-full text-muted-foreground hover:text-destructive hover:border-destructive"
-              onClick={clearAll}
-            >🗑 Xoá đề đã nạp</Button>
-          </ResultSidebarSummary>
         )}
       </CollapsibleSidebar>
       {showReadingHelp && <ToeicReadingHelpModal onClose={() => setShowReadingHelp(false)} />}
