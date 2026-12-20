@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { isCorrect, formatDuration } from '../../../utils/quiz'
 import { computeScoring } from '../utils/scoring'
 import { useRetrySelection } from '../hooks/useRetrySelection'
-import { Button } from '@/components/ui/button'
 import { ClipboardCheckIcon } from 'lucide-react'
 import CollapsibleSidebar, { sidebarOffsetClass } from '@/components/CollapsibleSidebar'
 import { Card, CardContent } from '@/components/ui/card'
@@ -20,7 +19,11 @@ const navDotClass = ({ isActive, ok, isSkipped }) => {
 
 // Trang độc lập hiển thị 1 kết quả đã lưu (file .md import) hoặc kết quả trước đó (trước khi bấm Làm lại).
 // Dùng chung ResultsContent/ResultSidebarSummary với màn "vừa nộp bài" trong App.jsx.
-export default function ResultsPage({ snapshot, onClose, onRetry }) {
+// ContentComponent/contentProps: cho exam-type khác (TOEIC) thay phần danh sách review bằng bản riêng;
+// summaryExtra: khối bổ sung trong sidebar tóm tắt (vd điểm theo Part, nút lưu/xoá).
+// sidebarTop: khối đặt phía trên danh sách ô số câu (vd tab Part). dotFilter(q, i): ẩn bớt ô số câu.
+// onGoToQuestion(i): báo cho nơi cha biết khi bấm ô số câu (vd để chuyển tab Part).
+export default function ResultsPage({ snapshot, onRetry, ContentComponent = ResultsContent, contentProps, summaryExtra, sidebarTop, dotFilter, onGoToQuestion }) {
   const [filter, setFilter] = useState('all')
   const [highlightIndex, setHighlightIndex] = useState(null)
   const [selectedDotIndex, setSelectedDotIndex] = useState(null)
@@ -33,6 +36,7 @@ export default function ResultsPage({ snapshot, onClose, onRetry }) {
   })
 
   const goToQuestion = (i) => {
+    onGoToQuestion?.(i)
     setHighlightIndex(i)
     setSelectedDotIndex(i)
     requestAnimationFrame(() => {
@@ -71,7 +75,8 @@ export default function ResultsPage({ snapshot, onClose, onRetry }) {
             </CardContent>
           </Card>
 
-          <ResultsContent
+          <ContentComponent
+            {...contentProps}
             questions={questions}
             answers={answers}
             reviewFilter={filter}
@@ -94,12 +99,12 @@ export default function ResultsPage({ snapshot, onClose, onRetry }) {
         icon={<ClipboardCheckIcon className="size-4" />}
       >
         <div className="flex items-center gap-2 pb-4 border-b">
-          <div className="w-8 h-8 rounded-lg bg-muted border flex items-center justify-center shrink-0"><ClipboardCheckIcon className="size-4" /></div>
-          <div className="text-sm font-bold flex-1">Quiz</div>
-          <Button variant="outline" size="icon" className="size-7 rounded-full" title="Đóng kết quả đã lưu" onClick={onClose}>✕</Button>
+          <div className="text-sm font-bold flex-1">Kết quả</div>
         </div>
 
-        <div className="flex flex-col gap-2 border-t pt-5 mt-3">
+        {sidebarTop}
+
+        <div className="flex flex-col gap-2 pt-4 pb-1">
           <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">
             Câu hỏi <span className={`font-bold ${passed ? 'text-success' : 'text-destructive'}`}>{pct}%</span>
           </div>
@@ -108,6 +113,8 @@ export default function ResultsPage({ snapshot, onClose, onRetry }) {
               const ans = answers[i] ?? new Set()
               const isSkipped = !ans.size
               const ok = !isSkipped && isCorrect(q, ans)
+
+              if (dotFilter && !dotFilter(q, i)) return null
 
               if (filter !== 'all') {
                 const status = isSkipped ? 'skipped' : ok ? 'correct' : 'wrong'
@@ -140,7 +147,9 @@ export default function ResultsPage({ snapshot, onClose, onRetry }) {
           startedAt={startedAt}
           retrySelectionSize={retrySelection.size}
           onRetrySelected={() => onRetry(questions.filter((_, i) => retrySelection.has(i)))}
-        />
+        >
+          {summaryExtra}
+        </ResultSidebarSummary>
       </CollapsibleSidebar>
     </div>
   )

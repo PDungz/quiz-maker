@@ -25,4 +25,15 @@ export function computePartScoring(questions, answers, partPassPct = {}) {
   })
 }
 
+// Các Part có trong đề, tăng dần (câu không có part gom vào null ở cuối).
+export function getReviewParts(questions) {
+  return [...new Set(questions.map(q => q.part ?? null))].sort((a, b) => (a ?? Infinity) - (b ?? Infinity))
+}
+
+// Part đang xem thực tế: activePart nếu còn hợp lệ, không thì Part đầu tiên.
+export function effectiveReviewPart(questions, activePart) {
+  const parts = getReviewParts(questions)
+  return parts.includes(activePart) ? activePart : parts[0]
+}
+
 export { DEFAULT_PART_PASS_PCT }

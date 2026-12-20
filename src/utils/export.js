@@ -29,7 +29,7 @@ export function buildResultSnapshot(questions, answers, scoreMode, pointMode, cu
 // dictationInputs (optional, chỉ TOEIC dùng): { [questionIndex]: string[] } nội dung đã gõ của
 // chế độ "Nghe & gõ lại" Listening — Quiz không có khái niệm này nên luôn undefined/{}, không ảnh
 // hưởng hành vi cũ.
-export function buildExportMarkdown(questions, answers, scoreMode, pointMode, customPoints, pct, passed, passPct, sourceNames, elapsedSeconds, timerEnabled, timerMinutes, startedAt, dictationInputs = {}) {
+export function buildExportMarkdown(questions, answers, scoreMode, pointMode, customPoints, pct, passed, passPct, sourceNames, elapsedSeconds, timerEnabled, timerMinutes, startedAt, dictationInputs = {}, extraSnapshot = {}) {
   const now = new Date()
   const lines = []
   lines.push(`# Kết quả bài làm — Quiz Maker`)
@@ -100,6 +100,7 @@ export function buildExportMarkdown(questions, answers, scoreMode, pointMode, cu
     questions,
     answers: questions.map((_, i) => [...(answers[i] ?? new Set())]),
     dictationInputs,
+    ...extraSnapshot,
   }
   lines.push(`<!-- QUIZ_MAKER_DATA\n${JSON.stringify(snapshot)}\n-->`)
 

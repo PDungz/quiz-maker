@@ -3,13 +3,13 @@ import { parseMarkdownWithPassages } from '../../../parser'
 import { useFileLibrary } from '../../../features/file-library'
 import { useAudioLibrary } from '../../../features/audio-library'
 import { useQuizSession, useTimer, canShowNavDotResult } from '../../../features/quiz-session'
-import { useRetrySelection, computeScoring, ResultsPage, ResultsContent, ResultSidebarSummary } from '../../../features/results'
+import { useRetrySelection, computeScoring, ResultsPage, ResultSidebarSummary } from '../../../features/results'
 import { formatTime } from '../../../utils/quiz'
 import { buildExportMarkdown, parseExportSnapshot, downloadTextFile, slugifyFilename, formatTimestampForFilename } from '../../../utils/export'
 import { saveSession, loadSession, clearSession } from '../../../utils/persist'
 import { buildToeicProgressMarkdown, parseToeicProgressSnapshot } from '../utils/toeicExport'
 import { getToeicSessionConfig } from '../utils/toeicSessionConfig'
-import { computePartScoring } from '../utils/partScoring'
+import { computePartScoring, effectiveReviewPart } from '../utils/partScoring'
 import { filesFromDataTransfer } from '../../../utils/dropFiles'
 import { Button } from '@/components/ui/button'
 import { HeadphonesIcon, TargetIcon, TimerIcon, MonitorIcon, UploadIcon, BookOpenIcon, ListFilterIcon, FileTextIcon } from 'lucide-react'
@@ -18,6 +18,7 @@ import { Card } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import EmptyState from '@/components/EmptyState'
 import PassageQuestionGroup from './PassageQuestionGroup'
+import ToeicReviewContent, { PartScoreList, ReviewPartTabs } from './ToeicReviewContent'
 import ToeicSetupSidebar from './ToeicSetupSidebar'
 import ToeicReadingHelpModal from './help/ToeicReadingHelpModal'
 import ToeicListeningHelpModal from './help/ToeicListeningHelpModal'
@@ -32,6 +33,9 @@ const saved = loadSession(SESSION_KEY) ?? {}
 // → làm bài, điều hướng theo tab Part (mỗi Part cuộn list riêng, Part 6-7 luôn hiện cả đoạn
 // văn + toàn bộ câu hỏi liên quan cùng lúc, không tách lẻ từng câu) → nộp → xem kết quả.
 // Tái dùng nguyên các luồng chung: file-library, quiz-session, timer, results.
+// Tách ra ngoài component: chỉ gọi trong event handler (nạp file), không phải lúc render.
+const currentTimeMs = () => Date.now()
+
 export default function ToeicPage() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 640)
   // Tab đang mở trong ToeicSetupSidebar ("content"/"mode"/"display") — nâng lên đây (thay vì
@@ -56,8 +60,6 @@ export default function ToeicPage() {
   const { audioByNumber, audioLowByNumber, imageByNumber, difficultyAudioByNumber, audioFolderName, unmatchedFiles, loadAudioFolder, clearAudioLibrary } = useAudioLibrary()
   const fileRef = useRef()
   const audioFolderRef = useRef()
-  const importResultRef = useRef()
-  const importProgressRef = useRef()
   const [dragOver, setDragOver] = useState(false)
   const [showReadingHelp, setShowReadingHelp] = useState(false)
   const [showListeningHelp, setShowListeningHelp] = useState(false)
@@ -66,6 +68,8 @@ export default function ToeicPage() {
   const [highlightIndex, setHighlightIndex] = useState(null)
   const [selectedDotIndex, setSelectedDotIndex] = useState(null)
   const [importedResult, setImportedResult] = useState(null)
+  // Tab Part đang xem ở màn kết quả (vừa nộp bài hoặc kết quả đã lưu)
+  const [reviewPart, setReviewPart] = useState(null)
   const { retrySelection, toggleRetrySelect, selectManyRetry, setRetrySelection } = useRetrySelection()
   // Nội dung đã gõ của chế độ "Nghe & gõ lại", theo từng câu: { [questionIndex]: string[] } (mỗi
   // phần tử ứng với 1 dòng transcript). Tách riêng khỏi answers (chỉ chứa đáp án A/B/C/D đã chọn)
@@ -168,31 +172,16 @@ export default function ToeicPage() {
     clearSession(SESSION_KEY)
   }
 
-  const loadResultFile = (fileList) => {
-    const file = fileList?.[0]
-    if (!file) return
-    const reader = new FileReader()
-    reader.onload = e => {
-      const snapshot = parseExportSnapshot(e.target.result)
-      if (!snapshot) {
-        alert('File này không phải kết quả TOEIC hợp lệ do Quiz Maker xuất ra.')
-        return
-      }
-      setImportedResult(snapshot)
-    }
-    reader.readAsText(file)
+  // Mở màn xem kết quả; examTexts = nội dung các file đề .md đi kèm (nếu có) để lấy đoạn văn
+  // Part 6-7 — file kết quả cũ không lưu đoạn văn. Đoạn văn cũng tự lấy từ đề đang nạp sẵn.
+  const openResult = (snapshot, examTexts) => {
+    const extraPassages = examTexts.flatMap(t => parseMarkdownWithPassages(t).passages)
+    const have = new Set((snapshot.passages ?? []).map(p => p.id))
+    snapshot.passages = [...(snapshot.passages ?? []), ...extraPassages.filter(p => !have.has(p.id) && have.add(p.id))]
+    setImportedResult(snapshot)
   }
 
-  const loadProgressFile = (fileList) => {
-    const file = fileList?.[0]
-    if (!file) return
-    const reader = new FileReader()
-    reader.onload = e => {
-      const snap = parseToeicProgressSnapshot(e.target.result)
-      if (!snap) {
-        alert('File này không phải bài TOEIC đang làm dở hợp lệ do Quiz Maker xuất ra.')
-        return
-      }
+  const applyProgressSnapshot = (snap, nowMs) => {
       setImportedResult(null)
       setAllQuestions(prev => {
         const merged = [...prev]
@@ -225,23 +214,56 @@ export default function ToeicPage() {
       timer.setStartedAt(snap.startedAt ?? null)
       timer.setElapsedSeconds(null)
       timer.setPausedMs(snap.pausedMs ?? 0)
-      timer.setPauseStartedAt(snap.timerPaused ? Date.now() : null)
+      timer.setPauseStartedAt(snap.timerPaused ? nowMs : null)
       setReviewFilter('all'); setHighlightIndex(null); setSelectedDotIndex(null); setRetrySelection(new Set())
       const firstPart = [...new Set(snap.questions.map(q => q.part).filter(Boolean))].sort((a, b) => a - b)[0] ?? null
       setActivePart(firstPart)
+  }
+
+  // Cửa nạp file duy nhất: tự nhận diện từng file .md là bài đang làm dở / kết quả đã lưu / đề
+  // câu hỏi. Có bài làm dở → mở làm tiếp; có kết quả → mở xem lại (các file đề đi kèm chỉ dùng
+  // để lấy đoạn văn); còn lại → nạp vào thư viện đề như bình thường.
+  const handleFiles = async (fileList) => {
+    const mds = [...(fileList ?? [])].filter(f => f.name.endsWith('.md'))
+    if (!mds.length) return
+    const texts = await Promise.all(mds.map(f => f.text()))
+    let progress = null
+    let result = null
+    const examFiles = []
+    const examTexts = []
+    texts.forEach((t, k) => {
+      if (!progress) {
+        const p = parseToeicProgressSnapshot(t)
+        if (p) { progress = p; return }
+      }
+      if (!result) {
+        const r = parseExportSnapshot(t)
+        if (r) { result = r; return }
+      }
+      examFiles.push(mds[k]); examTexts.push(t)
+    })
+    if (progress) {
+      applyProgressSnapshot(progress, currentTimeMs())
+      if (examFiles.length) loadFiles(examFiles)
+    } else if (result) {
+      openResult(result, examTexts)
+    } else {
+      loadFiles(examFiles)
     }
-    reader.readAsText(file)
   }
 
   const exportSnapshot = (snap) => {
-    const { content, now } = buildExportMarkdown(snap.questions, snap.answers, snap.scoreMode, snap.pointMode, snap.customPoints, snap.pct, snap.passed, snap.passPct, snap.sourceNames, snap.elapsedSeconds, snap.timerEnabled, snap.timerMinutes, snap.startedAt, snap.dictationInputs)
+    const { content, now } = buildExportMarkdown(snap.questions, snap.answers, snap.scoreMode, snap.pointMode, snap.customPoints, snap.pct, snap.passed, snap.passPct, snap.sourceNames, snap.elapsedSeconds, snap.timerEnabled, snap.timerMinutes, snap.startedAt, snap.dictationInputs, { passages: snap.passages ?? [] })
     const baseName = snap.sourceNames?.length === 1 ? slugifyFilename(snap.sourceNames[0]) : snap.sourceNames?.length > 1 ? 'nhieu-file' : 'toeic'
     downloadTextFile(`ket-qua-toeic_${baseName}_${formatTimestampForFilename(now)}.md`, content)
   }
 
+  // Chỉ nhúng các đoạn văn mà câu hỏi đang làm thực sự dùng, để file kết quả xem lại được Part 6-7.
+  const passagesOfQuestions = allPassages.filter(p => questions.some(q => q.passageId === p.id))
+
   const exportCurrentResult = () => {
     const sourceNames = files.map(f => f.name)
-    exportSnapshot({ questions, answers, scoreMode: 'count', pointMode: 'fixed', customPoints: {}, pct, passed, passPct: 70, sourceNames, elapsedSeconds, timerEnabled, timerMinutes, startedAt, dictationInputs })
+    exportSnapshot({ questions, answers, scoreMode: 'count', pointMode: 'fixed', customPoints: {}, pct, passed, passPct: 70, sourceNames, elapsedSeconds, timerEnabled, timerMinutes, startedAt, dictationInputs, passages: passagesOfQuestions })
   }
 
   const saveProgress = () => {
@@ -332,6 +354,7 @@ export default function ToeicPage() {
   const getDifficultyAudio = (q) => q?.number != null ? difficultyAudioByNumber[q.number] : undefined
 
   const goToReviewQuestion = (i) => {
+    setReviewPart(questions[i]?.part ?? null)
     setHighlightIndex(i)
     setSelectedDotIndex(i)
     requestAnimationFrame(() => {
@@ -363,7 +386,36 @@ export default function ToeicPage() {
   }
 
   if (importedResult) {
-    return <ResultsPage snapshot={importedResult} onClose={() => setImportedResult(null)} onRetry={startRetryFromImported} />
+    // Ưu tiên đoạn văn lưu trong file kết quả, thiếu thì lấy từ đề đang nạp trong thư viện
+    const importedPassages = [...(importedResult.passages ?? []), ...allPassages.filter(p => !(importedResult.passages ?? []).some(x => x.id === p.id))]
+    const importedParts = [...new Set(importedResult.questions.map(q => q.part ?? null))]
+    const importedScores = computePartScoring(importedResult.questions, importedResult.answers, partPassPct)
+    return (
+      <ResultsPage
+        snapshot={importedResult}
+        onRetry={startRetryFromImported}
+        ContentComponent={ToeicReviewContent}
+        sidebarTop={<ReviewPartTabs questions={importedResult.questions} answers={importedResult.answers} partPassPct={partPassPct} activePart={reviewPart} onChange={setReviewPart} />}
+        dotFilter={(q) => importedParts.length < 2 || (q.part ?? null) === effectiveReviewPart(importedResult.questions, reviewPart)}
+        onGoToQuestion={(i) => setReviewPart(importedResult.questions[i]?.part ?? null)}
+        contentProps={{ activePart: reviewPart, passages: importedPassages, dictationInputs: importedResult.dictationInputs ?? {}, partPassPct }}
+        summaryExtra={(
+          <>
+            <PartScoreList scores={importedScores} />
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => exportSnapshot({ ...importedResult, passages: importedPassages })}
+            >📥 Lưu lại file kết quả (.md)</Button>
+            <Button
+              variant="outline"
+              className="w-full text-muted-foreground hover:text-destructive hover:border-destructive"
+              onClick={() => setImportedResult(null)}
+            >🗑 Xoá kết quả đang xem</Button>
+          </>
+        )}
+      />
+    )
   }
 
   return (
@@ -399,14 +451,15 @@ export default function ToeicPage() {
                   ⏰ Đã hết giờ — bài làm được tự động nộp
                 </div>
               )}
-              <ResultsContent
+              <ToeicReviewContent
                 questions={questions}
                 answers={answers}
+                passages={allPassages}
+                dictationInputs={dictationInputs}
+                partPassPct={partPassPct}
+                activePart={reviewPart}
                 reviewFilter={reviewFilter}
                 onFilterChange={setReviewFilter}
-                scoreMode="count"
-                pointMode="fixed"
-                customPoints={{}}
                 highlightIndex={highlightIndex}
                 selectedSet={retrySelection}
                 onToggleSelect={toggleRetrySelect}
@@ -522,6 +575,8 @@ export default function ToeicPage() {
           </div>
         )}
 
+        {allDone && <ReviewPartTabs questions={questions} answers={answers} partPassPct={partPassPct} activePart={reviewPart} onChange={setReviewPart} />}
+
         {questions.length > 0 && (
           <div className="flex flex-col gap-2 pt-4 pb-5 border-b">
             <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">
@@ -530,6 +585,7 @@ export default function ToeicPage() {
             <div className="flex flex-wrap gap-2">
               {questions.map((q, i) => {
                 if (effectiveSplitByPart && !allDone && q.part !== effectiveActivePart) return null
+                if (allDone && partsInQuestions.length > 1 && (q.part ?? null) !== effectiveReviewPart(questions, reviewPart)) return null
                 const ans = answers[i] ?? new Set()
                 const wasAnswered = !!revealed[i]
                 const canShowResult = canShowNavDotResult(effectiveRevealMode, wasAnswered, allDone)
@@ -584,19 +640,7 @@ export default function ToeicPage() {
               setActivePart(firstPart)
             }}
           >
-            {partScores.length > 0 && (
-              <div className="w-full flex flex-col gap-1.5 text-sm">
-                <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Theo Part</div>
-                {partScores.map(({ part, total, correct, pct: partPct, passPct: partTarget, passed: partPassed }) => (
-                  <div key={part} className="flex items-center justify-between gap-2">
-                    <span className="text-muted-foreground">Part {part} ({correct}/{total})</span>
-                    <span className={`font-semibold ${partPassed ? 'text-success' : 'text-destructive'}`}>
-                      {partPct}% {partPassed ? '✓' : '✗'} <span className="text-muted-foreground font-normal">/ mục tiêu {partTarget}%</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
+            <PartScoreList scores={partScores} />
             <Button variant="outline" className="w-full" onClick={exportCurrentResult}>📥 Xuất kết quả (.md)</Button>
             <Button variant="outline" className="w-full" onClick={resetToeic}>↺ Làm bài khác</Button>
             <Button
@@ -633,14 +677,14 @@ export default function ToeicPage() {
               e.preventDefault()
               setDragOver(false)
               const dropped = await filesFromDataTransfer(e.dataTransfer)
-              loadFiles(dropped)
+              handleFiles(dropped)
               loadAudioFolder(dropped)
             }}
           >
             + Thêm file .md
-            <div className="text-xs mt-1 opacity-80">Kéo-thả vào đây để thêm cả file .md lẫn folder audio cùng lúc — bấm vào ô này chỉ chọn được file .md (trình duyệt không cho 1 nút vừa chọn file vừa chọn folder)</div>
+            <div className="text-xs mt-1 opacity-80">Tự nhận diện đề câu hỏi, kết quả đã lưu hoặc bài đang làm dở (kết quả Part 6-7: chọn kèm file đề gốc để hiện đoạn văn). Kéo-thả vào đây để thêm cả file .md lẫn folder audio cùng lúc — bấm vào ô này chỉ chọn được file .md (trình duyệt không cho 1 nút vừa chọn file vừa chọn folder)</div>
             <input ref={fileRef} type="file" accept=".md" multiple className="hidden"
-              onChange={e => loadFiles(e.target.files)} />
+              onChange={e => { handleFiles(e.target.files); e.target.value = '' }} />
           </div>
           <button
             type="button"
@@ -651,7 +695,7 @@ export default function ToeicPage() {
             <input
               ref={audioFolderRef} type="file" webkitdirectory="" multiple className="hidden"
               onChange={e => {
-                loadFiles(e.target.files)
+                handleFiles(e.target.files)
                 loadAudioFolder(e.target.files)
                 e.target.value = ''
               }}
@@ -673,16 +717,6 @@ export default function ToeicPage() {
               )}
             </div>
           )}
-          <Button variant="outline" className="w-full" onClick={() => importResultRef.current.click()}>
-            📂 Mở lại kết quả đã lưu
-            <input ref={importResultRef} type="file" accept=".md" className="hidden"
-              onChange={e => { loadResultFile(e.target.files); e.target.value = '' }} />
-          </Button>
-          <Button variant="outline" className="w-full" onClick={() => importProgressRef.current.click()}>
-            📥 Mở bài đang làm dở
-            <input ref={importProgressRef} type="file" accept=".md" className="hidden"
-              onChange={e => { loadProgressFile(e.target.files); e.target.value = '' }} />
-          </Button>
           <div className="flex flex-col gap-1.5">
             <button
               type="button"

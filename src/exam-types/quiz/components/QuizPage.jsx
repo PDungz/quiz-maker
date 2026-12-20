@@ -36,6 +36,9 @@ const navDotClass = ({ isActive, ok, bad, pending, navLocked }) => {
 
 // Trang làm bài kiểu Quiz thường: layout 2 cột (câu hỏi/kết quả bên trái, cấu hình bên phải),
 // dùng các luồng chung (file-library, quiz-session, results, retry-flow) + UI/config riêng của Quiz.
+// Tách ra ngoài component: chỉ gọi trong event handler (nạp file), không phải lúc render.
+const currentTimeMs = () => Date.now()
+
 export default function QuizPage() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 640)
   const [showHelp, setShowHelp] = useState(false)
@@ -59,8 +62,6 @@ export default function QuizPage() {
   const [dragOver, setDragOver] = useState(false)
 
   const [importedResult, setImportedResult] = useState(null)
-  const importResultRef = useRef()
-  const importProgressRef = useRef()
 
   const config = useQuizConfig(saved)
   const {
@@ -106,31 +107,7 @@ export default function QuizPage() {
   const cancelSubmit = () => setConfirmSubmit(false)
   const confirmAndSubmit = () => { setConfirmSubmit(false); finalizeSubmit() }
 
-  const loadResultFile = (fileList) => {
-    const file = fileList?.[0]
-    if (!file) return
-    const reader = new FileReader()
-    reader.onload = e => {
-      const snapshot = parseExportSnapshot(e.target.result)
-      if (!snapshot) {
-        alert('File này không phải kết quả hợp lệ do Quiz Maker xuất ra.')
-        return
-      }
-      setImportedResult(snapshot)
-    }
-    reader.readAsText(file)
-  }
-
-  const loadProgressFile = (fileList) => {
-    const file = fileList?.[0]
-    if (!file) return
-    const reader = new FileReader()
-    reader.onload = e => {
-      const snap = parseProgressSnapshot(e.target.result)
-      if (!snap) {
-        alert('File này không phải bài làm dang dở hợp lệ do Quiz Maker xuất ra.')
-        return
-      }
+  const applyProgressSnapshot = (snap, nowMs) => {
       setImportedResult(null)
       setAllQuestions(prev => {
         const merged = [...prev]
@@ -169,13 +146,41 @@ export default function QuizPage() {
       timer.setElapsedSeconds(null)
       timer.setPausedMs(snap.pausedMs ?? 0)
       // nếu lúc lưu đang dừng, tiếp tục đếm "dừng" từ bây giờ cho đến khi bấm Tiếp tục
-      timer.setPauseStartedAt(snap.timerPaused ? Date.now() : null)
+      timer.setPauseStartedAt(snap.timerPaused ? nowMs : null)
       setReviewFilter('all'); setHighlightIndex(null); setSelectedDotIndex(null); setRetrySelection(new Set())
       requestAnimationFrame(() => {
         document.querySelector('#quiz-main-content')?.scrollTo({ top: 0, behavior: 'smooth' })
       })
+  }
+
+  // Cửa nạp file duy nhất: tự nhận diện từng file .md là bài làm dở / kết quả đã lưu / đề câu hỏi.
+  // Có bài làm dở → mở làm tiếp; có kết quả → mở xem lại; còn lại → nạp vào thư viện đề.
+  const handleFiles = async (fileList) => {
+    const mds = [...(fileList ?? [])].filter(f => f.name.endsWith('.md'))
+    if (!mds.length) return
+    const texts = await Promise.all(mds.map(f => f.text()))
+    let progress = null
+    let result = null
+    const examFiles = []
+    texts.forEach((t, k) => {
+      if (!progress) {
+        const p = parseProgressSnapshot(t)
+        if (p) { progress = p; return }
+      }
+      if (!result) {
+        const r = parseExportSnapshot(t)
+        if (r) { result = r; return }
+      }
+      examFiles.push(mds[k])
+    })
+    if (progress) {
+      applyProgressSnapshot(progress, currentTimeMs())
+      if (examFiles.length) loadFiles(examFiles)
+    } else if (result) {
+      setImportedResult(result)
+    } else {
+      loadFiles(examFiles)
     }
-    reader.readAsText(file)
   }
 
   const resetQuiz = () => {
@@ -310,7 +315,18 @@ export default function QuizPage() {
   if (importedResult) {
     return (
       <>
-        <ResultsPage snapshot={importedResult} onClose={() => setImportedResult(null)} onRetry={subset => startRetry(subset, importedResult)} />
+        <ResultsPage snapshot={importedResult} onRetry={subset => startRetry(subset, importedResult)}
+          summaryExtra={(
+            <>
+              <Button variant="outline" className="w-full" onClick={() => exportSnapshot(importedResult)}>📥 Lưu lại file kết quả (.md)</Button>
+              <Button
+                variant="outline"
+                className="w-full text-muted-foreground hover:text-destructive hover:border-destructive"
+                onClick={() => setImportedResult(null)}
+              >🗑 Xoá kết quả đang xem</Button>
+            </>
+          )}
+        />
         {pendingRetrySubset && (
           <RetryExportConfirmModal
             onCancel={clearPendingRetry}
@@ -325,7 +341,14 @@ export default function QuizPage() {
   if (showPreviousResult && previousResult) {
     return (
       <>
-        <ResultsPage snapshot={previousResult} onClose={() => setShowPreviousResult(false)} onRetry={subset => startRetry(subset, previousResult)} />
+        <ResultsPage snapshot={previousResult} onRetry={subset => startRetry(subset, previousResult)}
+          summaryExtra={(
+            <>
+              <Button variant="outline" className="w-full" onClick={() => exportSnapshot(previousResult)}>📥 Lưu lại file kết quả (.md)</Button>
+              <Button variant="outline" className="w-full" onClick={() => setShowPreviousResult(false)}>← Quay lại</Button>
+            </>
+          )}
+        />
         {pendingRetrySubset && (
           <RetryExportConfirmModal
             onCancel={clearPendingRetry}
@@ -500,22 +523,13 @@ export default function QuizPage() {
             onClick={() => fileRef.current.click()}
             onDragOver={e => { e.preventDefault(); setDragOver(true) }}
             onDragLeave={() => setDragOver(false)}
-            onDrop={e => { e.preventDefault(); setDragOver(false); loadFiles(e.dataTransfer.files) }}
+            onDrop={e => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files) }}
           >
             + Thêm file .md
+            <div className="text-xs mt-1 opacity-80">Tự nhận diện đề câu hỏi, kết quả đã lưu hoặc bài đang làm dở</div>
             <input ref={fileRef} type="file" accept=".md" multiple className="hidden"
-              onChange={e => loadFiles(e.target.files)} />
+              onChange={e => { handleFiles(e.target.files); e.target.value = '' }} />
           </div>
-          <Button variant="outline" className="w-full" onClick={() => importResultRef.current.click()}>
-            📂 Mở lại kết quả đã lưu
-            <input ref={importResultRef} type="file" accept=".md" className="hidden"
-              onChange={e => { loadResultFile(e.target.files); e.target.value = '' }} />
-          </Button>
-          <Button variant="outline" className="w-full" onClick={() => importProgressRef.current.click()}>
-            📥 Mở bài đang làm dở
-            <input ref={importProgressRef} type="file" accept=".md" className="hidden"
-              onChange={e => { loadProgressFile(e.target.files); e.target.value = '' }} />
-          </Button>
           <div className="text-xs text-muted-foreground text-center cursor-pointer hover:text-foreground transition-colors" onClick={() => setShowHelp(true)}>
             ℹ️ Xem hướng dẫn định dạng file .md
           </div>

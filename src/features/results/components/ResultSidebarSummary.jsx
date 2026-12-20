@@ -2,7 +2,6 @@ import { formatDuration } from '../../../utils/quiz'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
 
 // Khối tóm tắt kết quả trong sidebar: %, đúng/sai/bỏ qua, thời gian làm bài, nút làm lại câu đã chọn.
 // Dùng chung bởi App.jsx (sidebar chính) và ResultsPage.jsx (sidebar của trang kết quả đã lưu).
@@ -15,8 +14,7 @@ export default function ResultSidebarSummary({
 }) {
   return (
     <>
-      <Separator className="mt-2 shrink-0" />
-      <Card className="shrink-0">
+      <Card className="shrink-0 mt-4">
         <CardContent className="flex flex-col items-center gap-2 text-center">
           <div className={`text-3xl font-extrabold leading-tight py-0.5 ${passed ? 'text-success' : 'text-destructive'}`}>{pct}%</div>
           <Badge variant={passed ? 'default' : 'destructive'} className={passed ? 'bg-success text-success-foreground' : ''}>
