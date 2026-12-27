@@ -2,6 +2,7 @@ import { useRef, useState, useEffect } from 'react'
 import { parseMarkdownWithPassages } from '../../../parser'
 import { useFileLibrary } from '../../../features/file-library'
 import { useAudioLibrary } from '../../../features/audio-library'
+import { pausedMsAfterAway } from '../../../features/quiz-session/utils/awayTime'
 import { useQuizSession, useTimer, canShowNavDotResult } from '../../../features/quiz-session'
 import { useRetrySelection, computeScoring, ResultsPage, ResultSidebarSummary } from '../../../features/results'
 import { formatTime } from '../../../utils/quiz'
@@ -27,7 +28,6 @@ import { useToeicConfig } from '../hooks/useToeicConfig'
 
 const SESSION_KEY = 'toeic-maker-session'
 // Đọc session đã lưu một lần duy nhất lúc module load, dùng làm giá trị khởi tạo cho các hook bên dưới
-const saved = loadSession(SESSION_KEY) ?? {}
 
 // Trang làm bài TOEIC Reading (Part 5-7): nạp file .md → chọn Luyện tập/Thi thử + chọn Part
 // → làm bài, điều hướng theo tab Part (mỗi Part cuộn list riêng, Part 6-7 luôn hiện cả đoạn
@@ -37,6 +37,8 @@ const saved = loadSession(SESSION_KEY) ?? {}
 const currentTimeMs = () => Date.now()
 
 export default function ToeicPage() {
+  // Đọc lại mỗi lần mount (chuyển Quiz ↔ TOEIC không tải lại trang) để không khôi phục trạng thái cũ
+  const [saved] = useState(() => loadSession(SESSION_KEY) ?? {})
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 640)
   // Tab đang mở trong ToeicSetupSidebar ("content"/"mode"/"display") — nâng lên đây (thay vì
   // state nội bộ của Tabs) để rail thu gọn của CollapsibleSidebar có thể nhảy thẳng đến đúng tab
@@ -126,7 +128,7 @@ export default function ToeicPage() {
 
   // Luyện tập có bật timer tham khảo: hết giờ chỉ dừng đếm (timeUp=true để hiện cảnh báo),
   // không tự nộp bài — khác với Thi thử luôn tự nộp khi hết giờ.
-  const timer = useTimer({ saved, timerEnabled, timerMinutes, submitted, onTimeUp: autoSubmitOnTimeUp ? finalizeSubmit : () => {} })
+  const timer = useTimer({ saved, sessionKey: SESSION_KEY, timerEnabled, timerMinutes, submitted, onTimeUp: autoSubmitOnTimeUp ? finalizeSubmit : () => {} })
   const { timerStarted, timerPaused, secondsLeft, timeUp, elapsedSeconds, startedAt, startTimer, resetTimer, armTimer } = timer
 
   // Đếm số câu theo từng Part / từng tag chuyên đề có trong toàn bộ câu đã nạp, dùng cho sidebar
@@ -213,7 +215,7 @@ export default function ToeicPage() {
       timer.setTimeUp(false)
       timer.setStartedAt(snap.startedAt ?? null)
       timer.setElapsedSeconds(null)
-      timer.setPausedMs(snap.pausedMs ?? 0)
+      timer.setPausedMs(pausedMsAfterAway(snap.pausedMs, snap.startedAt, snap.savedAt, nowMs))
       timer.setPauseStartedAt(snap.timerPaused ? nowMs : null)
       setReviewFilter('all'); setHighlightIndex(null); setSelectedDotIndex(null); setRetrySelection(new Set())
       const firstPart = [...new Set(snap.questions.map(q => q.part).filter(Boolean))].sort((a, b) => a - b)[0] ?? null
@@ -250,6 +252,16 @@ export default function ToeicPage() {
     } else {
       loadFiles(examFiles)
     }
+  }
+
+  // Nạp folder đề ngay ở màn xem đáp án: audio/ảnh để nghe lại, file đề .md (nếu có) để lấy đoạn
+  // văn. Bỏ qua các file kết quả/bài làm dở nằm lẫn trong folder.
+  const loadReviewMedia = async (list) => {
+    loadAudioFolder(list)
+    const mds = list.filter(f => f.name.endsWith('.md'))
+    const texts = await Promise.all(mds.map(f => f.text()))
+    const exams = mds.filter((_, k) => !texts[k].includes('<!-- QUIZ_MAKER_DATA'))
+    if (exams.length) loadFiles(exams)
   }
 
   const exportSnapshot = (snap) => {
@@ -289,7 +301,7 @@ export default function ToeicPage() {
         timerStarted, timerPaused, secondsLeft,
         questions, answers, revealed, submitted, dictationInputs,
         startedAt, elapsedSeconds, pausedMs: timer.pausedMs,
-        pauseStartedAt: timer.pauseStartedAt != null ? Date.now() : null,
+        pauseStartedAt: timer.pauseStartedAt,
       }, SESSION_KEY)
     }, 300)
     return () => clearTimeout(t)
@@ -385,6 +397,8 @@ export default function ToeicPage() {
     setActivePart(firstPart)
   }
 
+  const reviewMediaProps = { getAudioUrl, getAudioLowUrl, getImageUrl, getDifficultyAudio, onLoadMedia: loadReviewMedia }
+
   if (importedResult) {
     // Ưu tiên đoạn văn lưu trong file kết quả, thiếu thì lấy từ đề đang nạp trong thư viện
     const importedPassages = [...(importedResult.passages ?? []), ...allPassages.filter(p => !(importedResult.passages ?? []).some(x => x.id === p.id))]
@@ -398,7 +412,7 @@ export default function ToeicPage() {
         sidebarTop={<ReviewPartTabs questions={importedResult.questions} answers={importedResult.answers} partPassPct={partPassPct} activePart={reviewPart} onChange={setReviewPart} />}
         dotFilter={(q) => importedParts.length < 2 || (q.part ?? null) === effectiveReviewPart(importedResult.questions, reviewPart)}
         onGoToQuestion={(i) => setReviewPart(importedResult.questions[i]?.part ?? null)}
-        contentProps={{ activePart: reviewPart, passages: importedPassages, dictationInputs: importedResult.dictationInputs ?? {}, partPassPct }}
+        contentProps={{ ...reviewMediaProps, activePart: reviewPart, passages: importedPassages, dictationInputs: importedResult.dictationInputs ?? {} }}
         summaryExtra={(
           <>
             <PartScoreList scores={importedScores} />
@@ -452,11 +466,11 @@ export default function ToeicPage() {
                 </div>
               )}
               <ToeicReviewContent
+                {...reviewMediaProps}
                 questions={questions}
                 answers={answers}
                 passages={allPassages}
                 dictationInputs={dictationInputs}
-                partPassPct={partPassPct}
                 activePart={reviewPart}
                 reviewFilter={reviewFilter}
                 onFilterChange={setReviewFilter}

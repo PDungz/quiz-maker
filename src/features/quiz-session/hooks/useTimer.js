@@ -1,14 +1,19 @@
 import { useState, useEffect } from 'react'
+import { touchSession } from '../../../utils/persist'
+import { pausedMsAfterAway } from '../utils/awayTime'
 
 // Đồng hồ đếm ngược cho 1 lượt làm bài: start/pause, tích luỹ thời gian dừng, tự nộp khi hết giờ.
-export function useTimer({ saved, timerEnabled, timerMinutes, submitted, onTimeUp }) {
+export function useTimer({ saved, timerEnabled, timerMinutes, submitted, onTimeUp, sessionKey }) {
   const [timerStarted, setTimerStarted] = useState(() => saved.timerStarted ?? false)
   const [timerPaused, setTimerPaused] = useState(() => saved.timerPaused ?? false)
   const [secondsLeft, setSecondsLeft] = useState(() => saved.secondsLeft ?? 0)
   const [timeUp, setTimeUp] = useState(false)
   const [startedAt, setStartedAt] = useState(() => saved.startedAt ?? null)
   const [elapsedSeconds, setElapsedSeconds] = useState(() => saved.elapsedSeconds ?? null)
-  const [pausedMs, setPausedMs] = useState(() => saved.pausedMs ?? 0)
+  // Đang tạm dừng lúc rời trang thì tính "không làm bài" từ lúc bấm dừng, không thì từ lúc rời trang
+  const [pausedMs, setPausedMs] = useState(() => pausedMsAfterAway(
+    saved.pausedMs, saved.startedAt, (saved.timerPaused && saved.pauseStartedAt) || saved.lastActiveAt, Date.now(),
+  ))
   const [pauseStartedAt, setPauseStartedAt] = useState(() => saved.timerPaused && saved.pauseStartedAt != null ? Date.now() : null)
 
   const startTimer = () => {
@@ -50,6 +55,13 @@ export function useTimer({ saved, timerEnabled, timerMinutes, submitted, onTimeU
   }
 
   const pausedMsAtNow = () => pauseStartedAt ? pausedMs + (Date.now() - pauseStartedAt) : pausedMs
+
+  // Ghi mốc rời trang (đóng/tải lại tab, hoặc chuyển sang mục khác) để lần sau trừ đúng khoảng vắng
+  useEffect(() => {
+    const touch = () => touchSession(sessionKey)
+    window.addEventListener('pagehide', touch)
+    return () => { window.removeEventListener('pagehide', touch); touch() }
+  }, [sessionKey])
 
   // ── Countdown tick ──
   useEffect(() => {

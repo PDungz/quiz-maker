@@ -2,7 +2,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import OptionItem from '@/components/OptionItem'
 import { Button } from '@/components/ui/button'
-import { ExplanationText } from '../../../features/results'
+import ToeicExplanation from './ToeicExplanation'
 import DictationFlow from './DictationFlow'
 import AudioPlayer from './AudioPlayer'
 import DifficultyPoints from './DifficultyPoints'
@@ -19,7 +19,11 @@ export default function PassageQuestionGroup({
   getDifficultyAudio,
   dictationMode = false, hideListeningText = false, dictationMatchThreshold = 80, confirmDictationAt,
   dictationInputs = {}, saveDictationInputs,
+  // Chế độ xem lại đáp án (ToeicReviewContent): renderMeta(q, i) = dòng trên cùng của câu (chọn làm
+  // lại, đúng/sai). Ngoài dòng đó thì giống hệt màn làm bài.
+  renderMeta,
 }) {
+  const isReview = !!renderMeta
   const groupAudioUrl = getAudioUrl?.(questions[0])
   const groupAudioLowUrl = getAudioLowUrl?.(questions[0])
 
@@ -33,7 +37,7 @@ export default function PassageQuestionGroup({
     const imageUrl = getImageUrl?.(q)
     // Chế độ nghe & gõ lại chỉ áp dụng cho câu Listening (part 1-4) có sẵn transcript — câu
     // Reading hoặc câu thiếu transcript vẫn rơi về chọn đáp án như thường.
-    const isDictation = dictationMode && q.part >= 1 && q.part <= 4 && !!q.transcript
+    const isDictation = dictationMode && q.part >= 1 && q.part <= 4 && !!q.transcript && (!isReview || !!dictationInputs[i])
     const isListeningPart = q.part >= 1 && q.part <= 4
     // Ẩn chữ câu hỏi/đáp án của câu Listening trong lúc chưa trả lời — giống đúng thi thật (chỉ
     // nghe audio, không đọc được gợi ý từ chữ trên màn hình). Độc lập với dictation: áp dụng cả
@@ -44,11 +48,12 @@ export default function PassageQuestionGroup({
     return (
       <div
         key={i}
-        id={`question-${i}`}
+        id={`${isReview ? 'review-q' : 'question'}-${i}`}
         className={`scroll-mt-4 flex flex-col gap-3 border rounded-lg p-3.5 bg-background ${
           i === highlightIndex ? 'ring-2 ring-primary shadow-[0_0_0_4px_rgba(127,127,127,0.18)] transition-shadow duration-150' : ''
         }`}
       >
+        {renderMeta?.(q, i)}
         {isMulti && (
           <div className="flex items-center gap-2">
             <Badge variant="outline">Nhiều đáp án</Badge>
@@ -71,6 +76,7 @@ export default function PassageQuestionGroup({
         )}
         {isDictation ? (
           <DictationFlow
+            review={isReview}
             options={q.options}
             correctAnswer={q.correct_answer[0]}
             transcript={q.transcript}
@@ -107,7 +113,7 @@ export default function PassageQuestionGroup({
         {answeredQ && q.explanation && (
           <div className="bg-muted border border-border border-l-[3px] border-l-muted-foreground rounded-lg p-3.5">
             <h4 className="text-xs text-muted-foreground mb-1.5 uppercase tracking-wide font-semibold">Giải thích</h4>
-            <ExplanationText text={q.explanation} className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed" />
+            <ToeicExplanation text={q.explanation} options={q.options} isListening={isListeningPart} />
           </div>
         )}
       </div>

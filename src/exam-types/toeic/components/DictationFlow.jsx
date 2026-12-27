@@ -40,10 +40,10 @@ function lineLabel(part, idx) {
 // lưu làm dở/nạp lại không bị mất, không chỉ sống trong state nội bộ của component này.
 export default function DictationFlow({
   options, correctAnswer, transcript, soundText, part, hideOptionsText, matchThreshold,
-  answeredSelection, savedTranscriptInputs, onTranscriptInputsSaved, onDone,
+  answeredSelection, savedTranscriptInputs, onTranscriptInputsSaved, onDone, review = false,
 }) {
   const [selected, setSelected] = useState(answeredSelection ?? null)
-  const [confirmed, setConfirmed] = useState(!!answeredSelection)
+  const [confirmed, setConfirmed] = useState(review || !!answeredSelection)
   const isCorrectChoice = selected === correctAnswer
 
   const lines = splitTranscriptLines(transcript)
@@ -85,7 +85,7 @@ export default function DictationFlow({
           optionKey={optionKey}
           text={options[optionKey]}
           hideText={hideOptionsText}
-          status={confirmed ? (optionKey === selected ? (isCorrectChoice ? 'correct' : 'wrong') : 'none') : (optionKey === selected ? 'selected' : 'none')}
+          status={confirmed ? (optionKey === selected ? (isCorrectChoice ? 'correct' : 'wrong') : review && optionKey === correctAnswer ? 'reveal-correct' : 'none') : (optionKey === selected ? 'selected' : 'none')}
           disabled={confirmed}
           onClick={() => setSelected(optionKey)}
           className="h-full"
@@ -156,7 +156,7 @@ export default function DictationFlow({
           <Button size="sm" variant="outline" onClick={() => setConfirmed(true)} disabled={!selected}>Xác nhận</Button>
         ) : (
           <div className={`rounded-lg border px-3.5 py-2.5 text-sm font-semibold ${isCorrectChoice ? 'border-success bg-success/10 text-success' : 'border-destructive bg-destructive/10 text-destructive'}`}>
-            {isCorrectChoice ? '✓ Chọn đúng' : '✗ Chọn sai'}
+            {isCorrectChoice ? '✓ Chọn đúng' : selected ? '✗ Chọn sai' : '⏭ Bỏ qua'}
           </div>
         )}
         {!checked ? (

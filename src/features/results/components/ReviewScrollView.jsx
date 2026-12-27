@@ -29,7 +29,6 @@ export default function ReviewScrollView({ questions, answers, reviewFilter, sco
   return (
     <div className="flex flex-col gap-3">
       {filtered.map(({ q, i, ans, ck, isSkipped, isOk, status }) => {
-        const wrongKeys = Object.keys(q.options).filter(k => !ck.has(k))
         return (
           <Card
             key={i}
@@ -81,16 +80,12 @@ export default function ReviewScrollView({ questions, answers, reviewFilter, sco
                 })}
               </div>
 
-              <div className="bg-muted border border-border border-l-[3px] border-l-muted-foreground rounded-lg p-3.5">
-                <h4 className="text-xs text-muted-foreground mb-1.5 uppercase tracking-wide font-semibold">Giải thích</h4>
-                <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
-                  <strong>The Correct Answer:</strong> {[...ck].map(k => q.options[k]).join('; ')}.
-                  {q.explanation && <> <ExplanationText text={q.explanation} /></>}
-                  {wrongKeys.length > 0 && (
-                    <> <strong>The Incorrect Answers:</strong> {wrongKeys.map(k => q.options[k]).join('; ')}.</>
-                  )}
-                </p>
-              </div>
+              {q.explanation && (
+                <div className="bg-muted border border-border border-l-[3px] border-l-muted-foreground rounded-lg p-3.5">
+                  <h4 className="text-xs text-muted-foreground mb-1.5 uppercase tracking-wide font-semibold">Giải thích</h4>
+                  <ExplanationText text={q.explanation} className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed" />
+                </div>
+              )}
 
               {q.category && (
                 <p className="text-sm text-muted-foreground border-t pt-2.5">

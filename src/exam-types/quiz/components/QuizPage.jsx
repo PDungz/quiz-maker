@@ -10,6 +10,7 @@ import CollapsibleSidebar, { sidebarOffsetClass } from '@/components/Collapsible
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useFileLibrary } from '../../../features/file-library'
+import { pausedMsAfterAway } from '../../../features/quiz-session/utils/awayTime'
 import { useQuizSession, useTimer, canShowAnswer, canShowNavDotResult } from '../../../features/quiz-session'
 import { useRetryFlow, RetryExportConfirmModal } from '../../../features/retry-flow'
 import { useRetrySelection, computeScoring, ResultsPage, ResultsContent, ResultSidebarSummary } from '../../../features/results'
@@ -20,7 +21,6 @@ import QuizSetupSidebar from './QuizSetupSidebar'
 import QuizHelpModal from './QuizHelpModal'
 
 // Đọc session đã lưu một lần duy nhất lúc module load, dùng làm giá trị khởi tạo cho các hook bên dưới
-const saved = loadSession() ?? {}
 
 const navDotClass = ({ isActive, ok, bad, pending, navLocked }) => {
   let c = 'w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold border transition-colors '
@@ -40,6 +40,8 @@ const navDotClass = ({ isActive, ok, bad, pending, navLocked }) => {
 const currentTimeMs = () => Date.now()
 
 export default function QuizPage() {
+  // Đọc lại mỗi lần mount (chuyển Quiz ↔ TOEIC không tải lại trang) để không khôi phục trạng thái cũ
+  const [saved] = useState(() => loadSession() ?? {})
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 640)
   const [showHelp, setShowHelp] = useState(false)
   const [viewMode, setViewMode] = useState('single') // 'single' | 'scroll'
@@ -144,7 +146,7 @@ export default function QuizPage() {
       setLockPrevious(!!snap.lockPrevious)
       timer.setStartedAt(snap.startedAt ?? null)
       timer.setElapsedSeconds(null)
-      timer.setPausedMs(snap.pausedMs ?? 0)
+      timer.setPausedMs(pausedMsAfterAway(snap.pausedMs, snap.startedAt, snap.savedAt, nowMs))
       // nếu lúc lưu đang dừng, tiếp tục đếm "dừng" từ bây giờ cho đến khi bấm Tiếp tục
       timer.setPauseStartedAt(snap.timerPaused ? nowMs : null)
       setReviewFilter('all'); setHighlightIndex(null); setSelectedDotIndex(null); setRetrySelection(new Set())
@@ -277,7 +279,7 @@ export default function QuizPage() {
         retryPool,
         questions, answers, revealed, current, submitted,
         startedAt, elapsedSeconds, pausedMs,
-        pauseStartedAt: pauseStartedAt != null ? Date.now() : null,
+        pauseStartedAt,
       })
     }, 300)
     return () => clearTimeout(t)
